@@ -20,17 +20,7 @@ import TimeDelta from "../components/timedelta";
 
 import { makeRequestsWithAuth, makeRequests, customAxios as axios, checkPerm, checkUserPerm, getAuthToken, toLocalISOString } from "../functions";
 
-function ParseEventImage(events) {
-    for (let i = 0; i < events.length; i++) {
-        let event = events[i];
-        const re = event.description.match(/^\[Image src="(.+)"\]/);
-        if (re !== null) {
-            const link = re[1];
-            events[i].image = link;
-        }
-    }
-    return events;
-}
+import { ParseEventImage, eventDescription } from "../event-banner";
 
 const LOCALE_FIRST_DAY = {
     // Languages
@@ -123,7 +113,7 @@ const EventCard = ({ event, eventid, imageUrl, title, creator, description, link
         onDelete({ event, eventid, imageUrl, title, description, link, meetupTime, departureTime, departure, destination, distance, votercnt, attendeecnt, points, futureEvent, voters, attendees, voted, isShiftPressed });
     }, [onDelete, event, eventid, imageUrl, title, description, link, meetupTime, departureTime, departure, destination, distance, votercnt, attendeecnt, points, futureEvent, voters, attendees, voted, isShiftPressed]);
 
-    description = description.replace(`[Image src="${imageUrl}"]`, "").trimStart();
+    description = eventDescription(description);
 
     return (
         <Card>
@@ -495,6 +485,7 @@ const EventsMemo = memo(({ upcomingEvents, setUpcomingEvents, calendarEvents, se
             [event] = await makeRequests(urls);
         }
 
+        [event] = ParseEventImage([event]);
         event.attendeecnt = event.attendees.length;
         event.attendeeO = (
             <>
