@@ -241,7 +241,7 @@ const Settings = ({ defaultTab = 0 }) => {
     }, []);
 
     const updateTheme = useCallback(to => {
-        setThemeSettings(prevSettings => ({ ...prevSettings, theme: to }));
+        setThemeSettings(prevSettings => ({ ...prevSettings, theme: to, use_custom_theme: [true, "vtc"].includes(prevSettings.use_custom_theme) ? false : prevSettings.use_custom_theme }));
     }, []);
 
     const updateUseCustomTheme = useCallback(to => {
@@ -250,6 +250,7 @@ const Settings = ({ defaultTab = 0 }) => {
 
     const DRdebounceTimeout = useRef(null);
     const [localThemeDarkenRatio, setLocalThemeDarkenRatio] = useState(themeSettings.theme_darken_ratio);
+    useEffect(() => { setLocalThemeDarkenRatio(themeSettings.theme_darken_ratio); }, [themeSettings.theme_darken_ratio]);
     useEffect(() => {
         if (DRdebounceTimeout.current) {
             clearTimeout(DRdebounceTimeout.current);
@@ -2082,6 +2083,9 @@ const Settings = ({ defaultTab = 0 }) => {
                         <Typography variant="h7" sx={{ fontWeight: 800 }}>
                             {tr("theme")}
                         </Typography>
+                        <Typography variant="body2" color="text.secondary" sx={{ my: 1 }}>
+                            {tr("theme_preference_help")}
+                        </Typography>
                         <br />
                         <ButtonGroup fullWidth>
                             <Button
@@ -2095,7 +2099,7 @@ const Settings = ({ defaultTab = 0 }) => {
                                     }
                                     updateTheme("auto");
                                 }}>
-                                {tr("auto_device")}
+                                {tr("theme_follow_system")}
                             </Button>
                             <Button
                                 variant="contained"
@@ -2108,7 +2112,7 @@ const Settings = ({ defaultTab = 0 }) => {
                                     }
                                     updateTheme("dark");
                                 }}>
-                                {tr("dark")}
+                                {tr("theme_default_dark")}
                             </Button>
                             <Button
                                 variant="contained"
@@ -2121,7 +2125,7 @@ const Settings = ({ defaultTab = 0 }) => {
                                     }
                                     updateTheme("light");
                                 }}>
-                                {tr("light")}
+                                {tr("theme_default_light")}
                             </Button>
                         </ButtonGroup>
                     </Grid>

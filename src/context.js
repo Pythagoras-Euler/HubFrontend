@@ -415,14 +415,25 @@ export const ThemeContext = createContext({
 });
 
 export const ThemeContextProvider = ({ children }) => {
-    const [themeSettings, setThemeSettings] = useState({
-        theme: "auto",
-        use_custom_theme: false,
-        theme_background: null,
-        theme_main: null,
-        theme_darken_ratio: null,
-        bg_image: null,
+    const [themeSettings, setThemeSettings] = useState(() => {
+        const defaults = {
+            theme: "auto",
+            use_custom_theme: false,
+            theme_background: null,
+            theme_main: null,
+            theme_darken_ratio: null,
+            bg_image: null,
+        };
+        const saved = readLS("client-settings", window.dhhost) || {};
+        const settings = Object.fromEntries(Object.entries(defaults).map(([key, value]) => [key, saved[key] ?? value]));
+        if (!["auto", "light", "dark", "halloween"].includes(settings.theme)) settings.theme = "auto";
+        return settings;
     });
+
+    useEffect(() => {
+        // Persist from every page, preserving unrelated client preferences.
+        writeLS("client-settings", { ...readLS("client-settings", window.dhhost), ...themeSettings }, window.dhhost);
+    }, [themeSettings]);
 
     const value = useMemo(() => ({ themeSettings, setThemeSettings }), [themeSettings]);
 

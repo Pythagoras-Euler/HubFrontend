@@ -80,6 +80,11 @@ export function getDesignTokens({ vtcBackground, customBackground, webConfig }, 
         theme_main = webConfig.theme_main_color;
         darken_ratio = webConfig.theme_darken_ratio;
     }
+    // Image backgrounds must also adapt when the operating system changes theme.
+    if (themeSettings.theme === "auto" && ["custombg", "vtcbg"].includes(use_custom_theme)) {
+        theme_background = mode === "dark" ? "#2F3136" : "#fafafa";
+        theme_main = mode === "dark" ? "#212529" : "#f0f0f0";
+    }
     if (use_custom_theme === "vtcbg" && vtcBackground !== "") {
         if (darken_ratio === null) darken_ratio = 0.4;
         if (mode === "dark") {

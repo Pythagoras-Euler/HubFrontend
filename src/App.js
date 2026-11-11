@@ -1,10 +1,10 @@
-import { useMemo, useState, useEffect, useCallback, useContext, Suspense, lazy } from "react";
+import { useState, useEffect, useCallback, useContext, Suspense, lazy } from "react";
 import { useLocation, Routes, Route, Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import i18n from "./i18n";
 import { AppContext, ThemeContext } from "./context";
 
-import { Card, CardContent, Typography, Button, Grid, useTheme, useMediaQuery, createTheme, ThemeProvider, CssBaseline } from "@mui/material";
+import { Card, CardContent, Typography, Button, Grid, useTheme, useMediaQuery, ThemeProvider, CssBaseline } from "@mui/material";
 
 import Loader from "./components/loader";
 import Redirect from "./components/redirect";
@@ -58,7 +58,7 @@ import NotFound from "./routes/404";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faLink } from "@fortawesome/free-solid-svg-icons";
 
-import { getDesignTokens } from "./designs";
+import { useHubTheme } from "./use-hub-theme";
 import "./App.css";
 
 import SimpleBar from "simplebar-react";
@@ -95,8 +95,8 @@ const SuspenseLoadingTrigger = () => {
 
 function App() {
     const { t: tr } = useTranslation();
-    const { vtcBackground, customBackground, apiConfig, apiVersion, webConfig, userSettings, setUserSettings, curUser, apiPath } = useContext(AppContext);
-    const { themeSettings, setThemeSettings } = useContext(ThemeContext);
+    const { apiConfig, apiVersion, webConfig, userSettings, setUserSettings, curUser, apiPath } = useContext(AppContext);
+    const { themeSettings } = useContext(ThemeContext);
 
     useEffect(() => {
         console.log(drivershub);
@@ -104,11 +104,7 @@ function App() {
         console.log(`Copyright (C) 2022-2026 CharlesWithC All rights reserved.`);
     }, []);
 
-    const prefersDarkMode = useMediaQuery("(prefers-color-scheme: dark)");
-    const themeMode = useMemo(() => (themeSettings.theme === "auto" ? (prefersDarkMode ? "dark" : "light") : themeSettings.theme), [themeSettings]);
-    const muiTheme = { dark: "dark", light: "light", halloween: "dark" };
-    const designTokens = useMemo(() => getDesignTokens({ vtcBackground, customBackground, webConfig }, { themeSettings, setThemeSettings }, themeMode, muiTheme[themeMode], themeSettings.use_custom_theme, themeSettings.theme_background, themeSettings.theme_main, themeSettings.theme_darken_ratio, themeSettings.font_size), [vtcBackground, customBackground, themeSettings, webConfig]);
-    const theme = useMemo(() => createTheme(designTokens, muiTheme[themeMode]), [designTokens, themeMode]);
+    const theme = useHubTheme();
     const uTheme = useTheme();
     const isMd = useMediaQuery(uTheme.breakpoints.up("md"));
 
@@ -135,14 +131,6 @@ function App() {
                 }
             }
             setUserSettings(userSettings);
-
-            sKeys = Object.keys(themeSettings);
-            for (let i = 0; i < sKeys.length; i++) {
-                if (Object.keys(lsSettings).includes(sKeys[i])) {
-                    themeSettings[sKeys[i]] = lsSettings[sKeys[i]];
-                }
-            }
-            setThemeSettings(themeSettings);
         }
         if (userSettings.language !== null) {
             i18n.changeLanguage(userSettings.language);
@@ -236,7 +224,7 @@ function App() {
     if (!loaded) {
         return (
             <ThemeProvider theme={theme}>
-                <CssBaseline />
+                <CssBaseline enableColorScheme />
                 <Loader onLoaderLoaded={runRerender} />
             </ThemeProvider>
         );
@@ -257,7 +245,7 @@ function App() {
                         height: "100%",
                         overflow: "hidden",
                     }}>
-                    <CssBaseline />
+                    <CssBaseline enableColorScheme />
                     {!topbarHidden && <TopBar sidebarWidth={260}></TopBar>}
                     {!sidebarForceHidden && <SideBar width={260}></SideBar>}
                     {/* For mobile view, use a "menu button" on topbar, click it to show a full-width sidebar, without banner on top and with a close button on top */}

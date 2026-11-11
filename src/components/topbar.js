@@ -2,10 +2,10 @@ import { isMemberID } from "../account-ids";
 import { useState, useEffect, useRef, useCallback, useContext } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate, useLocation } from "react-router-dom";
-import { AppContext } from "../context";
+import { AppContext, ThemeContext } from "../context";
 
 import { AppBar, Box, Toolbar, Typography, Divider, MenuItem, ListItemIcon, Menu, Snackbar, Alert, LinearProgress, IconButton, Tooltip, Dialog, DialogActions, DialogContent, DialogTitle, Button, useTheme, useMediaQuery } from "@mui/material";
-import { AccountBoxRounded, SettingsRounded, LogoutRounded, MenuRounded, AltRouteRounded, Terminal } from "@mui/icons-material";
+import { AccountBoxRounded, SettingsRounded, LogoutRounded, MenuRounded, AltRouteRounded, Terminal, DarkModeRounded, LightModeRounded } from "@mui/icons-material";
 
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faCirclePlay, faCirclePause } from "@fortawesome/free-solid-svg-icons";
@@ -31,6 +31,8 @@ const TopBar = props => {
   const navigate = useNavigate();
   const location = useLocation();
   const theme = useTheme();
+  const { setThemeSettings } = useContext(ThemeContext);
+  const nextTheme = theme.palette.mode === "dark" ? "light" : "dark";
   const isSm = useMediaQuery(theme.breakpoints.down("sm"));
 
   const [showTestRoles, setShowTestRoles] = useState(false);
@@ -478,6 +480,24 @@ const TopBar = props => {
                   </div>
                 )}
               </Box>
+              <Tooltip title={tr(nextTheme === "dark" ? "switch_to_dark" : "switch_to_light")}>
+                <IconButton
+                  aria-label={tr(nextTheme === "dark" ? "switch_to_dark" : "switch_to_light")}
+                  sx={{ mr: 1, flexShrink: 0 }}
+                  onClick={() => setThemeSettings(previous => ({
+                    ...previous,
+                    theme: nextTheme,
+                    // Fixed custom palettes take precedence over light/dark colors.
+                    use_custom_theme: [true, "vtc"].includes(previous.use_custom_theme) ? false : previous.use_custom_theme,
+                    ...(["custombg", "vtcbg"].includes(previous.use_custom_theme) ? {
+                      theme_background: nextTheme === "dark" ? "#2F3136" : "#fafafa",
+                      theme_main: nextTheme === "dark" ? "#212529" : "#f0f0f0",
+                      theme_darken_ratio: nextTheme === "dark" ? 0.5 : 0.05,
+                    } : {}),
+                  }))}>
+                  {nextTheme === "dark" ? <DarkModeRounded /> : <LightModeRounded />}
+                </IconButton>
+              </Tooltip>
               <div className="user-profile" onClick={handleProfileMenuOpen}>
                 <div className="user-info">
                   <div className="user-name">{curUserBanner.name}</div>
