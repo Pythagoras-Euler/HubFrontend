@@ -405,7 +405,7 @@ export const AppContextProvider = ({ children }) => {
 
 export const ThemeContext = createContext({
     themeSettings: {
-        theme: "auto",
+        theme: "dark",
         use_custom_theme: false,
         theme_background: null,
         theme_main: null,
@@ -417,7 +417,7 @@ export const ThemeContext = createContext({
 export const ThemeContextProvider = ({ children }) => {
     const [themeSettings, setThemeSettings] = useState(() => {
         const defaults = {
-            theme: "auto",
+            theme: "dark",
             use_custom_theme: false,
             theme_background: null,
             theme_main: null,
@@ -426,7 +426,7 @@ export const ThemeContextProvider = ({ children }) => {
         };
         const saved = readLS("client-settings", window.dhhost) || {};
         const settings = Object.fromEntries(Object.entries(defaults).map(([key, value]) => [key, saved[key] ?? value]));
-        if (!["auto", "light", "dark", "halloween"].includes(settings.theme)) settings.theme = "auto";
+        if (!["auto", "light", "dark", "halloween"].includes(settings.theme)) settings.theme = "dark";
         return settings;
     });
 

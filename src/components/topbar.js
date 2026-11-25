@@ -24,7 +24,7 @@ const radioNames = { tfm: "TruckersFM", simhit: "SimulatorHits" };
 const radioImages = { tfm: "https://truckersfm.s3.fr-par.scw.cloud/static/tfm-2020.png", simhit: "https://simulatorhits.com/images/SH_Logo.jpg" };
 
 const TopBar = props => {
-  const { t: tr } = useTranslation();
+  const { t: tr, i18n } = useTranslation();
   const { apiPath, allPerms, setUsers, curUID, setCurUID, users, curUser, setCurUser, curUserPerm, setCurUserPerm, curUserBanner, testRoleMode, setTestRoleMode, userSettings } = useContext(AppContext);
 
   const [loading, setLoading] = useState(false);
@@ -480,6 +480,12 @@ const TopBar = props => {
                   </div>
                 )}
               </Box>
+              <Button
+                aria-label={(i18n.resolvedLanguage || i18n.language).startsWith("zh") ? "切换为英文" : "Switch to Chinese"}
+                onClick={() => i18n.changeLanguage((i18n.resolvedLanguage || i18n.language).startsWith("zh") ? "en" : "zh")}
+                size="small" variant="outlined" sx={{ mr: 1, minWidth: 64, flexShrink: 0 }}>
+                {(i18n.resolvedLanguage || i18n.language).startsWith("zh") ? "EN" : "中文"}
+              </Button>
               <Tooltip title={tr(nextTheme === "dark" ? "switch_to_dark" : "switch_to_light")}>
                 <IconButton
                   aria-label={tr(nextTheme === "dark" ? "switch_to_dark" : "switch_to_light")}
