@@ -1,6 +1,7 @@
 import { useState, useEffect, useContext, useCallback, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate } from "react-router-dom";
+import { isDispatchStyle } from "../dispatch-style";
 import { AppContext } from "../context";
 
 import { Box, Divider, Drawer, List, ListItem, ListItemButton, ListItemIcon, ListItemText, Typography } from "@mui/material";
@@ -15,7 +16,7 @@ const ALL_STAFF_PERMS = ["administrator", "update_config", "reload_config", "res
 
 const SideBar = props => {
   const { t: tr } = useTranslation();
-  const { vtcBanner, webConfig, curUID, curUser, curUserPerm } = useContext(AppContext);
+  const { vtcBanner, vtcLogo, webConfig, curUID, curUser, curUserPerm } = useContext(AppContext);
 
   const navigate = useNavigate();
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -193,7 +194,12 @@ const SideBar = props => {
     <SimpleBar key="sidebar-simplebar" style={{ maxHeight: `100vh`, height: `100vh` }}>
       <List key="0" sx={{ paddingTop: 0 }}>
         <ListItem key={`navbtn-banner`} disablePadding>
-          <img className="sidebar-banner" src={vtcBanner} alt="" style={{ margin: 0, width: "100%" }} />
+          {isDispatchStyle(webConfig) ? (
+            <Box component={Link} to="/overview" sx={{ display: "flex", alignItems: "center", gap: 1.25, px: 2, py: 1.5, minHeight: 58, minWidth: 0 }}>
+              {vtcLogo && <Box component="img" src={vtcLogo} alt="" sx={{ width: 34, height: 34, objectFit: "contain" }} />}
+              <Typography noWrap sx={{ fontWeight: 800 }}>{webConfig.name}</Typography>
+            </Box>
+          ) : <img className="sidebar-banner" src={vtcBanner} alt="" style={{ margin: 0, width: "100%" }} />}
         </ListItem>
       </List>
       {menu.map((subMenu, subIndex) => (
@@ -228,7 +234,7 @@ const SideBar = props => {
       aria-label="sidebar"
       do-reload={reload}>
       {/* The implementation can be swapped with js to avoid SEO duplication of links. */}
-      <Drawer
+      <Drawer slotProps={{ paper: { className: "hub-sidebar" } }}
         container={container}
         variant="temporary"
         open={mobileOpen}
@@ -242,7 +248,7 @@ const SideBar = props => {
         }}>
         <div style={{ overflow: "hidden" }}>{sidebar}</div>
       </Drawer>
-      <Drawer
+      <Drawer slotProps={{ paper: { className: "hub-sidebar" } }}
         variant="permanent"
         sx={{
           "display": { xs: "none", sm: "block" },

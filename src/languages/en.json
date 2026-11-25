@@ -1,4 +1,12 @@
 {
+  "dispatch_show_charts": "View charts",
+    "ui_style": "Interface style",
+    "ui_style_classic": "Classic",
+    "ui_style_dispatch": "Dispatch",
+    "dispatch_members": "Recent members",
+    "dispatch_deliveries": "Recent deliveries",
+    "dispatch_challenge": "Active challenge",
+    "dispatch_no_challenge": "No active challenge",
   "switch_to_dark": "Switch to dark mode",
   "switch_to_light": "Switch to light mode",
   "theme_follow_system": "Follow system",

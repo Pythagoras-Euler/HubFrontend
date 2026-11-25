@@ -4582,14 +4582,13 @@ const Configuration = () => {
 
         let newWebConfig = { ...webConfig, name_color: webConfig.name_color, theme_main_color: webConfig.theme_main_color, theme_background_color: webConfig.theme_background_color };
 
-        setCurWebConfig({ ...webConfig, name_color: webConfig.name_color.startsWith("#") ? webConfig.name_color : null, theme_main_color: webConfig.theme_main_color.startsWith("#") ? webConfig.theme_main_color : null, theme_background_color: webConfig.theme_background_color.startsWith("#") ? webConfig.theme_background_color : null });
-
         let resp = await axios({ url: `${apiPath}/client/config/global`, data: { config: newWebConfig, assets: webAssets }, method: "PATCH", headers: { Authorization: `Bearer ${getAuthToken()}` } });
         if (resp.status === 204) {
+            setCurWebConfig({ ...webConfig, name_color: webConfig.name_color.startsWith("#") ? webConfig.name_color : null, theme_main_color: webConfig.theme_main_color.startsWith("#") ? webConfig.theme_main_color : null, theme_background_color: webConfig.theme_background_color.startsWith("#") ? webConfig.theme_background_color : null });
             setSnackbarContent(tr("web_config_updated"));
             setSnackbarSeverity("success");
         } else {
-            setSnackbarContent(resp.data.error);
+            setSnackbarContent(resp.data?.error || tr("operation_failed"));
             setSnackbarSeverity("error");
         }
 
@@ -6177,6 +6176,17 @@ const Configuration = () => {
                                     setWebConfig({ ...webConfig, name_color: to });
                                 }}
                             />
+                        </Grid>
+                        <Grid size={{ xs: 12, md: 6 }}>
+                            <TextField
+                                select fullWidth size="small"
+                                label={tr("ui_style")}
+                                value={webConfig.ui_style === "dispatch" ? "dispatch" : "classic"}
+                                onChange={event => setWebConfig(current => ({ ...current, ui_style: event.target.value }))}
+                            >
+                                <MenuItem value="classic">{tr("ui_style_classic")}</MenuItem>
+                                <MenuItem value="dispatch">{tr("ui_style_dispatch")}</MenuItem>
+                            </TextField>
                         </Grid>
                         <Grid
                             size={{

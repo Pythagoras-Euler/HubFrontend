@@ -58,6 +58,7 @@ import NotFound from "./routes/404";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faLink } from "@fortawesome/free-solid-svg-icons";
 
+import { isDispatchStyle } from "./dispatch-style";
 import { useHubTheme } from "./use-hub-theme";
 import "./App.css";
 
@@ -105,6 +106,9 @@ function App() {
     }, []);
 
     const theme = useHubTheme();
+    const dispatch = isDispatchStyle(webConfig);
+    const sidebarWidth = dispatch ? 218 : 260;
+    const headerHeight = dispatch ? 58 : 80;
     const uTheme = useTheme();
     const isMd = useMediaQuery(uTheme.breakpoints.up("md"));
 
@@ -234,7 +238,7 @@ function App() {
                 {/* createTheme - opacity controls whether image will be shown*/}
                 <div
                     style={{
-                        backgroundImage: `url(${themeSettings.bg_image})`,
+                        backgroundImage: dispatch ? undefined : `url(${themeSettings.bg_image})`,
                         backgroundPosition: "center",
                         backgroundSize: "cover",
                         backgroundRepeat: "no-repeat",
@@ -246,10 +250,17 @@ function App() {
                         overflow: "hidden",
                     }}>
                     <CssBaseline enableColorScheme />
-                    {!topbarHidden && <TopBar sidebarWidth={260}></TopBar>}
-                    {!sidebarForceHidden && <SideBar width={260}></SideBar>}
+                    {!topbarHidden && <TopBar sidebarWidth={sidebarWidth} height={headerHeight}></TopBar>}
+                    {!sidebarForceHidden && <SideBar width={sidebarWidth}></SideBar>}
                     {/* For mobile view, use a "menu button" on topbar, click it to show a full-width sidebar, without banner on top and with a close button on top */}
-                    <div style={(!sidebarHidden && { position: "relative", left: "260px", top: !topbarHidden ? "80px" : "0", width: "calc(100vw - 260px)", height: !topbarHidden ? "calc(100vh - 80px)" : "100vh", overflow: "hidden" }) || (sidebarHidden && { position: "relative", left: "0", top: !topbarHidden ? "80px" : "0", width: "calc(100vw)", height: !topbarHidden ? "calc(100vh - 80px)" : "100vh", overflow: "hidden" })}>
+                    <div style={{
+                        position: "relative",
+                        left: sidebarHidden ? 0 : sidebarWidth,
+                        top: topbarHidden ? 0 : headerHeight,
+                        width: sidebarHidden ? "100vw" : `calc(100vw - ${sidebarWidth}px)`,
+                        height: topbarHidden ? "100vh" : `calc(100vh - ${headerHeight}px)`,
+                        overflow: "hidden",
+                    }}>
                         {!window.isElectron && cookieSettings === null && !sidebarForceHidden && (
                             <>
                                 <Card sx={{ position: "fixed", zIndex: 100000, bottom: "10px", right: "10px", width: window.innerWidth <= 420 ? "calc(100vw - 20px) !important" : "400px" }}>
