@@ -1,4 +1,12 @@
 {
+  "dispatch_show_charts": "查看图表",
+    "ui_style": "界面风格",
+    "ui_style_classic": "经典版",
+    "ui_style_dispatch": "调度台",
+    "dispatch_members": "最新成员",
+    "dispatch_deliveries": "最新运单",
+    "dispatch_challenge": "进行中的挑战",
+    "dispatch_no_challenge": "暂无进行中的挑战",
   "switch_to_dark": "切换到夜间模式",
   "switch_to_light": "切换到日间模式",
   "theme_follow_system": "跟随系统",

@@ -1,3 +1,4 @@
+import { dispatchHeader, isDispatchStyle } from "../dispatch-style";
 import { isMemberID } from "../account-ids";
 import { useState, useEffect, useRef, useCallback, useContext } from "react";
 import { useTranslation } from "react-i18next";
@@ -25,13 +26,14 @@ const radioImages = { tfm: "https://truckersfm.s3.fr-par.scw.cloud/static/tfm-20
 
 const TopBar = props => {
   const { t: tr, i18n } = useTranslation();
-  const { apiPath, allPerms, setUsers, curUID, setCurUID, users, curUser, setCurUser, curUserPerm, setCurUserPerm, curUserBanner, testRoleMode, setTestRoleMode, userSettings } = useContext(AppContext);
+  const { webConfig, apiPath, allPerms, setUsers, curUID, setCurUID, users, curUser, setCurUser, curUserPerm, setCurUserPerm, curUserBanner, testRoleMode, setTestRoleMode, userSettings } = useContext(AppContext);
 
   const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
   const location = useLocation();
   const theme = useTheme();
   const { setThemeSettings } = useContext(ThemeContext);
+  const dispatch = isDispatchStyle(webConfig);
   const nextTheme = theme.palette.mode === "dark" ? "light" : "dark";
   const isSm = useMediaQuery(theme.breakpoints.down("sm"));
 
@@ -403,6 +405,7 @@ const TopBar = props => {
             ml: { sm: `${props.sidebarWidth}px` },
             position: "fixed",
             zIndex: "100",
+            ...(dispatch ? dispatchHeader : {}),
           }}>
           <SimpleBar
             style={{
@@ -434,6 +437,9 @@ const TopBar = props => {
                     </Tooltip>
                   )}
                 </Typography>
+                {dispatch && <Typography component={Link} to="/overview" variant="subtitle2" noWrap sx={{ ml: 1, fontWeight: 700, display: { xs: "none", md: "block" } }}>
+                  {webConfig.name}
+                </Typography>}
                 {radioURL !== "" && (
                   <div className="user-profile" style={{ cursor: "default" }}>
                     <div className="user-avatar">
@@ -486,7 +492,7 @@ const TopBar = props => {
                 size="small" variant="outlined" sx={{ mr: 1, minWidth: 64, flexShrink: 0 }}>
                 {(i18n.resolvedLanguage || i18n.language).startsWith("zh") ? "EN" : "中文"}
               </Button>
-              <Tooltip title={tr(nextTheme === "dark" ? "switch_to_dark" : "switch_to_light")}>
+              {!dispatch && <Tooltip title={tr(nextTheme === "dark" ? "switch_to_dark" : "switch_to_light")}>
                 <IconButton
                   aria-label={tr(nextTheme === "dark" ? "switch_to_dark" : "switch_to_light")}
                   sx={{ mr: 1, flexShrink: 0 }}
@@ -503,7 +509,7 @@ const TopBar = props => {
                   }))}>
                   {nextTheme === "dark" ? <DarkModeRounded /> : <LightModeRounded />}
                 </IconButton>
-              </Tooltip>
+              </Tooltip>}
               <div className="user-profile" onClick={handleProfileMenuOpen}>
                 <div className="user-info">
                   <div className="user-name">{curUserBanner.name}</div>
@@ -518,7 +524,7 @@ const TopBar = props => {
             </Toolbar>
           </SimpleBar>
         </AppBar>
-        <LinearProgress ref={progressBarRef} sx={{ ...progressBarStyle, "top": "80px", "position": "fixed", "zIndex": 101, "display": loading ? "block" : "none", "& .MuiLinearProgress-barColorPrimary": { backgroundColor: theme.palette.info.main } }} />
+        <LinearProgress ref={progressBarRef} sx={{ ...progressBarStyle, "top": props.height, "position": "fixed", "zIndex": 101, "display": loading ? "block" : "none", "& .MuiLinearProgress-barColorPrimary": { backgroundColor: theme.palette.info.main } }} />
       </Box>
       <Dialog
         open={showTestRolesModal}

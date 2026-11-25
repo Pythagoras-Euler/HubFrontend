@@ -9,6 +9,8 @@ import { PermContactCalendarRounded, LocalShippingRounded, RouteRounded, EuroRou
 import SimpleBar from "simplebar-react";
 
 import TimeDelta from "../components/timedelta";
+import { isDispatchStyle } from "../dispatch-style";
+import DispatchOverview from "../components/dispatch-overview";
 import ProfileCharts from "../components/profile-charts";
 import UserCard from "../components/usercard";
 import NotFound from "./404";
@@ -18,7 +20,8 @@ import { TSep, ConvertUnit, makeRequestsAuto, getTodayUTC, getMonthUTC } from ".
 
 const Overview = () => {
     const { t: tr } = useTranslation();
-    const { apiPath, setUsers, curUID, userSettings } = useContext(AppContext);
+    const { apiPath, setUsers, curUID, userSettings, webConfig } = useContext(AppContext);
+    const dispatch = isDispatchStyle(webConfig);
     const { cache, setCache } = useContext(CacheContext);
 
     const { userid } = useParams(); // profile display handling
@@ -69,20 +72,23 @@ const Overview = () => {
     }, [leaderboard, recentVisitors, newestMember, latestDelivery]);
 
     useEffect(() => {
+        if (curUID === null && dispatch) return;
         async function doLoad() {
             window.loading += 1;
 
             await makeRequestsAuto([{ url: `${apiPath}`, auth: true }]);
 
-            const [nmember, ldelivery] = await makeRequestsAuto([
-                { url: `${apiPath}/member/list?page=1&page_size=1&order_by=join_timestamp&order=desc`, auth: true },
-                { url: `${apiPath}/dlog/list?page=1&page_size=1&order=desc`, auth: true },
-            ]);
-            if (nmember.list !== undefined) {
-                setNewestMember(nmember.list[0]);
-            }
-            if (ldelivery.list !== undefined) {
-                setLatestDelivery(ldelivery.list[0]);
+            if (!dispatch) {
+                const [nmember, ldelivery] = await makeRequestsAuto([
+                    { url: `${apiPath}/member/list?page=1&page_size=1&order_by=join_timestamp&order=desc`, auth: true },
+                    { url: `${apiPath}/dlog/list?page=1&page_size=1&order=desc`, auth: true },
+                ]);
+                if (nmember.list !== undefined) {
+                    setNewestMember(nmember.list[0]);
+                }
+                if (ldelivery.list !== undefined) {
+                    setLatestDelivery(ldelivery.list[0]);
+                }
             }
 
             const [lboard, rvisitors] = await makeRequestsAuto([
@@ -110,7 +116,7 @@ const Overview = () => {
             window.loading -= 1;
         }
         doLoad();
-    }, [apiPath]);
+    }, [apiPath, curUID, dispatch]);
 
     if (userid && profileMissing) return <NotFound />;
     return (
@@ -125,9 +131,11 @@ const Overview = () => {
                     }}
                 />
             )}
-            <ProfileCharts extended showLifetime={false} />
+            <ProfileCharts extended showLifetime={false} compact={dispatch} />
+            {dispatch && <DispatchOverview />}
             <Grid container spacing={2}>
-                {curUID !== null && newestMember !== null && newestMember !== undefined && latestDelivery !== undefined && latestDelivery !== null && (
+                {curUID !== null && <>
+                {!dispatch && newestMember && latestDelivery && (
                     <>
                         <Grid
                             size={{
@@ -181,7 +189,9 @@ const Overview = () => {
                                 </CardContent>
                             </Card>
                         </Grid>
-                        {leaderboard.length !== 0 && recentVisitors.length != 0 && (
+                    </>
+                )}
+                        {(dispatch || (newestMember && latestDelivery)) && leaderboard.length !== 0 && recentVisitors.length != 0 && (
                             <>
                                 <Grid
                                     size={{
@@ -269,8 +279,7 @@ const Overview = () => {
                                 </Grid>
                             </>
                         )}
-                    </>
-                )}
+                </>}
             </Grid>
         </>
     );
