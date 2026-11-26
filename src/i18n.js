@@ -23,7 +23,8 @@ i18n.use(LanguageDetector)
         fallbackLng: "en",
         detection: {
             order: ["querystring", "cookie", "localStorage", "sessionStorage", "navigator", "htmlTag", "path", "subdomain"],
-            caches: ["cookie"],
+            // Account language is saved through Settings. The topbar switch only changes the current page.
+            caches: [],
             lookupFromPathIndex: 0,
             checkWhitelist: true,
             checkForSimilarInWhitelist: true,

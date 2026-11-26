@@ -1,4 +1,7 @@
 {
+    "fleet_homepage": "车队主页",
+    "switch_page_to_en": "切换为英文（仅当前页面）",
+    "switch_page_to_zh": "切换为中文（仅当前页面）",
   "dispatch_show_charts": "查看图表",
     "ui_style": "界面风格",
     "ui_style_classic": "经典版",

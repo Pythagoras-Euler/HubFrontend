@@ -26,6 +26,8 @@ const radioImages = { tfm: "https://truckersfm.s3.fr-par.scw.cloud/static/tfm-20
 
 const TopBar = props => {
   const { t: tr, i18n } = useTranslation();
+  const isChinese = (i18n.resolvedLanguage || i18n.language || "en").startsWith("zh");
+  const languageSwitchLabel = tr(isChinese ? "switch_page_to_en" : "switch_page_to_zh");
   const { webConfig, apiPath, allPerms, setUsers, curUID, setCurUID, users, curUser, setCurUser, curUserPerm, setCurUserPerm, curUserBanner, testRoleMode, setTestRoleMode, userSettings } = useContext(AppContext);
 
   const [loading, setLoading] = useState(false);
@@ -486,12 +488,16 @@ const TopBar = props => {
                   </div>
                 )}
               </Box>
-              <Button
-                aria-label={(i18n.resolvedLanguage || i18n.language).startsWith("zh") ? "切换为英文" : "Switch to Chinese"}
-                onClick={() => i18n.changeLanguage((i18n.resolvedLanguage || i18n.language).startsWith("zh") ? "en" : "zh")}
-                size="small" variant="outlined" sx={{ mr: 1, minWidth: 64, flexShrink: 0 }}>
-                {(i18n.resolvedLanguage || i18n.language).startsWith("zh") ? "EN" : "中文"}
-              </Button>
+              <Tooltip arrow title={languageSwitchLabel}>
+                <Button
+                  aria-label={languageSwitchLabel}
+                  onClick={() => i18n.changeLanguage(isChinese ? "en" : "zh")}
+                  size="small"
+                  variant="outlined"
+                  sx={{ mr: { xs: 1, sm: 2 }, minWidth: 64, flexShrink: 0, whiteSpace: "nowrap" }}>
+                  {isChinese ? "EN" : "中文"}
+                </Button>
+              </Tooltip>
               {!dispatch && <Tooltip title={tr(nextTheme === "dark" ? "switch_to_dark" : "switch_to_light")}>
                 <IconButton
                   aria-label={tr(nextTheme === "dark" ? "switch_to_dark" : "switch_to_light")}

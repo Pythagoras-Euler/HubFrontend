@@ -202,6 +202,16 @@ const SideBar = props => {
           ) : <img className="sidebar-banner" src={vtcBanner} alt="" style={{ margin: 0, width: "100%" }} />}
         </ListItem>
       </List>
+      {!window.isElectron && (
+        <List sx={{ margin: "0px 10px 0 10px" }}>
+          <ListItem disablePadding>
+            <ListItemButton component="a" href="/fleet/">
+              <ListItemIcon sx={{ minWidth: "40px" }}><HomeRounded /></ListItemIcon>
+              <ListItemText primary={tr("fleet_homepage", { defaultValue: "Fleet homepage" })} />
+            </ListItemButton>
+          </ListItem>
+        </List>
+      )}
       {menu.map((subMenu, subIndex) => (
         <div key={`navlist-${subMenu}-${subIndex}`}>
           <List sx={{ margin: "0px 10px 0 10px" }}>

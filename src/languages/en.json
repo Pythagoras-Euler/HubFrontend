@@ -1,4 +1,7 @@
 {
+    "fleet_homepage": "Fleet homepage",
+    "switch_page_to_en": "Switch to English (this page only)",
+    "switch_page_to_zh": "Switch to Chinese (this page only)",
   "dispatch_show_charts": "View charts",
     "ui_style": "Interface style",
     "ui_style_classic": "Classic",
