@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback, useContext, Suspense, lazy } from "react";
-import { useLocation, Routes, Route, Link } from "react-router-dom";
+import { useLocation, Routes, Route, Link, Navigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import i18n from "./i18n";
+import { applyUserLanguage } from "./i18n";
 import { AppContext, ThemeContext } from "./context";
 
 import { Card, CardContent, Typography, Button, Grid, useTheme, useMediaQuery, ThemeProvider, CssBaseline } from "@mui/material";
@@ -96,7 +96,7 @@ const SuspenseLoadingTrigger = () => {
 
 function App() {
     const { t: tr } = useTranslation();
-    const { apiConfig, apiVersion, webConfig, userSettings, setUserSettings, curUser, apiPath } = useContext(AppContext);
+    const { apiConfig, apiVersion, webConfig, userSettings, setUserSettings, curUID, curUser, apiPath } = useContext(AppContext);
     const { themeSettings } = useContext(ThemeContext);
 
     useEffect(() => {
@@ -137,10 +137,10 @@ function App() {
             setUserSettings(userSettings);
         }
         if (userSettings.language !== null) {
-            i18n.changeLanguage(userSettings.language);
+            applyUserLanguage(userSettings.language);
         } else {
             if (window.isElectron) {
-                i18n.changeLanguage("en");
+                applyUserLanguage("en");
             }
         }
     }, []);
@@ -223,6 +223,13 @@ function App() {
                 ],
             });
         }
+    }
+
+    // Only authentication routes are public. Guard the entire Hub before mounting its UI.
+    const isAuthRoute = /^\/auth(?:\/(?:login|email|mfa|discord\/(?:callback|redirect)|steam\/(?:callback|redirect)))?\/*$/i.test(location.pathname)
+        || (window.isElectron && /^\/auth\/complete\/*$/i.test(location.pathname));
+    if (loaded && curUID === null && !isAuthRoute) {
+        return <Navigate to="/auth/login" replace />;
     }
 
     if (!loaded) {

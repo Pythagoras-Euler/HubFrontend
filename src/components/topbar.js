@@ -4,6 +4,7 @@ import { useState, useEffect, useRef, useCallback, useContext } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate, useLocation } from "react-router-dom";
 import { AppContext, ThemeContext } from "../context";
+import { setPageLanguage } from "../i18n";
 
 import { AppBar, Box, Toolbar, Typography, Divider, MenuItem, ListItemIcon, Menu, Snackbar, Alert, LinearProgress, IconButton, Tooltip, Dialog, DialogActions, DialogContent, DialogTitle, Button, useTheme, useMediaQuery } from "@mui/material";
 import { AccountBoxRounded, SettingsRounded, LogoutRounded, MenuRounded, AltRouteRounded, Terminal, DarkModeRounded, LightModeRounded } from "@mui/icons-material";
@@ -491,7 +492,7 @@ const TopBar = props => {
               <Tooltip arrow title={languageSwitchLabel}>
                 <Button
                   aria-label={languageSwitchLabel}
-                  onClick={() => i18n.changeLanguage(isChinese ? "en" : "zh")}
+                  onClick={() => setPageLanguage(isChinese ? "en" : "zh")}
                   size="small"
                   variant="outlined"
                   sx={{ mr: { xs: 1, sm: 2 }, minWidth: 64, flexShrink: 0, whiteSpace: "nowrap" }}>

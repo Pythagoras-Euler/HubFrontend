@@ -1,3 +1,4 @@
+import PasswordField from "../components/password-field";
 import TruckersHubTracker from "../components/truckershub-tracker";
 import TruckyRoleMappings from "../components/trucky-role-mappings";
 import { useState, useEffect, useCallback, memo, useContext, useMemo } from "react";
@@ -1017,13 +1018,12 @@ const MemoDiscordSteamForm = memo(({ theme, formConfig, protectedConfig }) => {
                     xs: 12,
                     md: 6,
                 }}>
-                <TextField
+                <PasswordField
                     style={{ marginBottom: "16px" }}
                     key="discord_client_secret"
                     label={tr("discord_client_secret")}
                     variant="outlined"
                     fullWidth
-                    type="password"
                     placeholder={secretPlaceholder("discord_client_secret")}
                     slotProps={{ inputLabel: { shrink: true } }}
                     value={formConfig.state.discord_client_secret}
@@ -1037,13 +1037,12 @@ const MemoDiscordSteamForm = memo(({ theme, formConfig, protectedConfig }) => {
                     xs: 12,
                     md: 6,
                 }}>
-                <TextField
+                <PasswordField
                     style={{ marginBottom: "16px" }}
                     key="discord_bot_token"
                     label={tr("discord_bot_token")}
                     variant="outlined"
                     fullWidth
-                    type="password"
                     placeholder={secretPlaceholder("discord_bot_token")}
                     slotProps={{ inputLabel: { shrink: true } }}
                     value={formConfig.state.discord_bot_token}
@@ -1057,13 +1056,12 @@ const MemoDiscordSteamForm = memo(({ theme, formConfig, protectedConfig }) => {
                     xs: 12,
                     md: 12,
                 }}>
-                <TextField
+                <PasswordField
                     style={{ marginBottom: "16px" }}
                     key="steam_api_key"
                     label={tr("steam_api_key")}
                     variant="outlined"
                     fullWidth
-                    type="password"
                     placeholder={secretPlaceholder("steam_api_key")}
                     slotProps={{ inputLabel: { shrink: true } }}
                     value={formConfig.state.steam_api_key}
@@ -1569,12 +1567,11 @@ const MemoSmtpForm = memo(({ theme, formConfig }) => {
                     xs: 12,
                     sm: 6,
                 }}>
-                <TextField
+                <PasswordField
                     style={{ marginBottom: "16px" }}
                     key="smtp_password"
                     label={tr("smtp_password")}
                     variant="outlined"
-                    type="password"
                     fullWidth
                     value={formConfig.state.smtp_password}
                     onChange={e => {
@@ -2337,7 +2334,7 @@ const DiscordEmbedForm = ({ embed, onUpdate }) => {
     );
 };
 
-const DiscordMessageForm = memo(({ theme, item, onUpdate, roleChange = false, isPrivate = false, secondsAhead = false }) => {
+const DiscordMessageForm = memo(({ theme, item, onUpdate, roleChange = false, isPrivate = false, secondsAhead = false, announcementLanguage = false }) => {
     const { t: tr } = useTranslation();
     return (
         <>
@@ -2432,6 +2429,12 @@ const DiscordMessageForm = memo(({ theme, item, onUpdate, roleChange = false, is
                     </TextField>
                 </Grid>
             )}
+            {announcementLanguage && <Grid size={12}>
+                <TextField select fullWidth size="small" label={tr("announcement_forward_language")} value={item.language || ""} onChange={e => onUpdate({ ...item, language: e.target.value })} helperText={tr("announcement_forward_language_help")}>
+                    <MenuItem value="">{tr("announcement_site_language")}</MenuItem>
+                    <MenuItem value="zh">中文</MenuItem><MenuItem value="en">English</MenuItem>
+                </TextField>
+            </Grid>}
             {secondsAhead && (
                 <Grid size={12}>
                     <TextField
@@ -2661,6 +2664,7 @@ const MemoDiscordSingleForm = memo(({ theme, vars, formConfig, form_key, roleCha
                                     roleChange={roleChange}
                                     isPrivate={isPrivate}
                                     secondsAhead={secondsAhead}
+                                    announcementLanguage={form_key === "announcement_forwarding"}
                                     onUpdate={newItem => {
                                         let newItems = [...formConfig.state[form_key]];
                                         newItems[index] = newItem;

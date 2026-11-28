@@ -1,3 +1,4 @@
+import PasswordField from "../../components/password-field";
 import { useState, useEffect, useCallback, useContext } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
@@ -166,12 +167,11 @@ const AuthLogin = () => {
                                     setEmail(e.target.value);
                                 }}
                             />
-                            <TextField
+                            <PasswordField
                                 label={tr("password")}
                                 variant="outlined"
                                 fullWidth
                                 margin="normal"
-                                type="password"
                                 value={password}
                                 onChange={e => {
                                     setPassword(e.target.value);

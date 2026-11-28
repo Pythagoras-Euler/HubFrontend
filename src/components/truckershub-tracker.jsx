@@ -1,3 +1,4 @@
+import PasswordField from "./password-field";
 import { useContext, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Alert, Button, Paper, Stack, TextField, Typography } from "@mui/material";
@@ -69,7 +70,7 @@ export default function TruckersHubTracker() {
         {(error || loadError) && <Alert severity="error">{error || loadError}</Alert>}
         {saved && !error && <Alert severity="success">{tr("truckershub_saved")}</Alert>}
         <Stack direction={{ xs: "column", sm: "row" }} spacing={1}>
-            <TextField type="password" label="TruckersHub API Token" value={key} autoComplete="new-password" onChange={e => { setKey(e.target.value); setSaved(false); }} size="small" fullWidth />
+            <PasswordField  label="TruckersHub API Token" value={key} autoComplete="new-password" onChange={e => { setKey(e.target.value); setSaved(false); }} size="small" fullWidth />
             <Button disabled={busy || !key.trim()} onClick={() => save(key)}>{tr("save")}</Button>
             {configured && <Button disabled={busy} color="warning" onClick={() => save("")}>{tr("disconnect")}</Button>}
         </Stack>

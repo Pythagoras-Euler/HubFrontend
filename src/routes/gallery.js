@@ -1,284 +1,136 @@
-import SpeedDial from "../components/click-speed-dial";
-import { useState, useCallback, useContext } from "react";
+import { useState, useEffect, useContext } from "react";
 import { useTranslation } from "react-i18next";
 import { AppContext } from "../context";
-
-import { ImageList, ImageListItem, SpeedDialIcon, SpeedDialAction, Dialog, DialogTitle, DialogContent, DialogActions, Card, CardContent, CardActions, Button, Typography, IconButton, Grid, Snackbar, Alert, TextField, useTheme, useMediaQuery } from "@mui/material";
-import Portal from "@mui/material/Portal";
-
-import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faGears, faPlus, faMinus, faArrowUp, faArrowDown } from "@fortawesome/free-solid-svg-icons";
-
+import { Box, Card, CardContent, CardActions, Button, Typography, Dialog, DialogTitle, DialogContent, DialogActions, TextField, Checkbox, FormControlLabel, Stack, Snackbar, Alert, LinearProgress } from "@mui/material";
 import { customAxios as axios, checkUserPerm, getAuthToken } from "../functions";
 
+const MAX_BYTES = 30 * 1024 * 1024;
 const Gallery = () => {
-    const { t: tr } = useTranslation();
-    const { apiPath, webConfig, setWebConfig, curUserPerm } = useContext(AppContext);
-    const theme = useTheme();
-
-    const matchesXS = useMediaQuery(theme.breakpoints.down("xs"));
-    const matchesSM = useMediaQuery(theme.breakpoints.between("sm", "md"));
-    const matchesMD = useMediaQuery(theme.breakpoints.between("md", "lg"));
-    const matchesLG = useMediaQuery(theme.breakpoints.up("lg"));
-
-    let cols;
-    if (matchesXS) {
-        cols = 1;
-    } else if (matchesSM) {
-        cols = 2;
-    } else if (matchesMD) {
-        cols = 3;
-    } else if (matchesLG) {
-        cols = 4;
-    }
-
-    const [snackbarContent, setSnackbarContent] = useState("");
-    const [snackbarSeverity, setSnackbarSeverity] = useState("success");
-    const handleCloseSnackbar = useCallback(() => {
-        setSnackbarContent("");
-    }, []);
-
-    const [images, setImages] = useState(webConfig.gallery);
-    const [dialogOpen, setDialogOpen] = useState(false);
-    const [dialogButtonDisabled, setDialogButtonDisabled] = useState(false);
-
-    const updateImages = useCallback(async () => {
-        window.loading += 1;
-        setDialogButtonDisabled(true);
-
-        let resp = await axios({ url: `${apiPath}/client/config/global/gallery`, data: { gallery: images }, method: "PATCH", headers: { Authorization: `Bearer ${getAuthToken()}` } });
-        if (resp.status === 204) {
-            setSnackbarContent(tr("gallery_updated"));
-            setSnackbarSeverity("success");
-            setWebConfig(webConfig => ({ ...webConfig, gallery: images }));
-        } else {
-            setSnackbarContent(resp.data.error);
-            setSnackbarSeverity("error");
+    const { t } = useTranslation();
+    const { apiPath, curUserPerm, setWebConfig } = useContext(AppContext);
+    const canManage = checkUserPerm(curUserPerm, ["administrator", "manage_gallery"]);
+    const [images, setImages] = useState([]);
+    const [draft, setDraft] = useState([]);
+    const [editing, setEditing] = useState(false);
+    const [busy, setBusy] = useState(false);
+    const [loading, setLoading] = useState(true);
+    const [notice, setNotice] = useState(null);
+    const [preview, setPreview] = useState(null);
+    const [external, setExternal] = useState("");
+    const [favoriteBusy, setFavoriteBusy] = useState({});
+    const headers = () => getAuthToken() ? { Authorization: `Bearer ${getAuthToken()}` } : {};
+    const request = async (path, options = {}) => {
+        const response = await axios({ url: `${apiPath}/client/${path}`, headers: headers(), ...options });
+        if (!response.status || response.status >= 400 || response.data?.error) throw new Error(response.data?.error || t("gallery_request_failed"));
+        return response;
+    };
+    const report = error => setNotice({ severity: "error", message: error.message || t("gallery_request_failed") });
+    const load = async () => {
+        setLoading(true);
+        try { setImages((await request("gallery")).data.images); }
+        catch (error) { report(error); }
+        finally { setLoading(false); }
+    };
+    useEffect(() => { load(); }, [apiPath, canManage]);
+    const update = (index, values) => setDraft(items => items.map((item, i) => i === index ? { ...item, ...values } : item));
+    const importImage = async (source, file) => {
+        if (source === "upload" && (!file || file.size > MAX_BYTES)) {
+            report(new Error(t("gallery_size_limit"))); return;
         }
-
-        setDialogButtonDisabled(false);
-        window.loading -= 1;
-    }, [apiPath, images]);
-
-    return (
-        <>
-            {images.length !== 0 && (
-                <ImageList sx={{ width: "100%", height: "100%", borderRadius: "10px" }} variant="quilted" cols={cols}>
-                    {images.map(item => (
-                        <ImageListItem key={item.url} cols={item.cols || 1} rows={item.rows || 1}>
-                            <img src={item.url} alt={item.title} />
-                        </ImageListItem>
-                    ))}
-                </ImageList>
-            )}
-            {images.length === 0 && (
-                <Card sx={{ width: 350, position: "absolute", top: "40%", left: "50%", transform: "translate(-50%, -50%)" }}>
-                    <CardContent>
-                        <h2>{tr("no_image")}</h2>
-                    </CardContent>
-                    <CardActions>
-                        <Button
-                            variant="contained"
-                            color="primary"
-                            sx={{ ml: "auto" }}
-                            onClick={() => {
-                                setDialogOpen("settings");
-                            }}>
-                            {tr("add_one")}
-                        </Button>
-                    </CardActions>
-                </Card>
-            )}
-            <Dialog open={dialogOpen === "settings"} onClose={() => setDialogOpen("")} fullWidth>
-                <DialogTitle>
-                    <FontAwesomeIcon icon={faGears} />
-                    &nbsp;&nbsp;{tr("settings")}
-                </DialogTitle>
-                <DialogContent>
-                    <Typography variant="body2">
-                        {tr("gallery_settings_note")}
-                        <br />
-                        {tr("gallery_settings_note_2")}
-                        <br />
-                        <br />
-                        {tr("gallery_settings_note_3")}
-                        <br />
-                        {tr("gallery_settings_note_4")}
-                        <br />
-                        {tr("gallery_settings_note_5")}
-                    </Typography>
-                    {images.length === 0 && (
-                        <div style={{ display: "flex", alignItems: "center" }}>
-                            <Typography variant="body2" fontWeight="bold" sx={{ mb: "10px", flexGrow: 1 }}>
-                                {tr("no_image_create")}
-                            </Typography>
-                            <IconButton
-                                variant="contained"
-                                color="success"
-                                onClick={() => {
-                                    let newImages = [{ url: "", cols: 1, rows: 1 }];
-                                    setImages(newImages);
-                                }}>
-                                <FontAwesomeIcon icon={faPlus} />
-                            </IconButton>
-                        </div>
-                    )}
-                    {images.length > 0 && (
-                        <>
-                            {images.map((image, index) => (
-                                <>
-                                    <div style={{ display: "flex", alignItems: "center" }}>
-                                        <Typography variant="body2" fontWeight="bold" sx={{ mb: "10px", flexGrow: 1 }}>
-                                            {tr("image")} #{index + 1}
-                                        </Typography>
-                                        <div>
-                                            <IconButton
-                                                variant="contained"
-                                                color="success"
-                                                onClick={() => {
-                                                    let newImages = [...images];
-                                                    newImages.splice(index + 1, 0, { url: "", cols: 1, rows: 1 });
-                                                    setImages(newImages);
-                                                }}>
-                                                <FontAwesomeIcon icon={faPlus} />
-                                            </IconButton>
-                                            <IconButton
-                                                variant="contained"
-                                                color="error"
-                                                onClick={() => {
-                                                    let newImages = [...images];
-                                                    newImages.splice(index, 1);
-                                                    setImages(newImages);
-                                                }}>
-                                                <FontAwesomeIcon icon={faMinus} />
-                                            </IconButton>
-                                            <IconButton
-                                                variant="contained"
-                                                color="info"
-                                                onClick={() => {
-                                                    if (index >= 1) {
-                                                        let newImages = [...images];
-                                                        newImages[index] = newImages[index - 1];
-                                                        newImages[index - 1] = images[index];
-                                                        setImages(newImages);
-                                                    }
-                                                }}>
-                                                <FontAwesomeIcon icon={faArrowUp} />
-                                            </IconButton>
-                                            <IconButton
-                                                variant="contained"
-                                                color="warning"
-                                                onClick={() => {
-                                                    if (index <= images.length - 2) {
-                                                        let newImages = [...images];
-                                                        newImages[index] = newImages[index + 1];
-                                                        newImages[index + 1] = images[index];
-                                                        setImages(newImages);
-                                                    }
-                                                }}>
-                                                <FontAwesomeIcon icon={faArrowDown} />
-                                            </IconButton>
-                                        </div>
-                                    </div>
-                                    <Grid container spacing={2}>
-                                        <Grid
-                                            size={{
-                                                xs: 12,
-                                                md: 6,
-                                            }}>
-                                            <TextField
-                                                label={tr("url")}
-                                                value={images[index].url}
-                                                onChange={e => {
-                                                    let newImages = [...images];
-                                                    newImages[index].url = e.target.value;
-                                                    setImages(newImages);
-                                                }}
-                                                fullWidth
-                                            />
-                                        </Grid>
-                                        <Grid
-                                            size={{
-                                                xs: 6,
-                                                md: 3,
-                                            }}>
-                                            <TextField
-                                                label={tr("cols")}
-                                                defaultValue={1}
-                                                value={images[index].cols}
-                                                onChange={e => {
-                                                    if (isNaN(e.target.value)) return;
-                                                    let newImages = [...images];
-                                                    newImages[index].cols = parseInt(e.target.value);
-                                                    setImages(newImages);
-                                                }}
-                                                fullWidth
-                                            />
-                                        </Grid>
-                                        <Grid
-                                            size={{
-                                                xs: 6,
-                                                md: 3,
-                                            }}>
-                                            <TextField
-                                                label={tr("rows")}
-                                                defaultValue={1}
-                                                value={images[index].rows}
-                                                onChange={e => {
-                                                    if (isNaN(e.target.value)) return;
-                                                    let newImages = [...images];
-                                                    newImages[index].rows = parseInt(e.target.value);
-                                                    setImages(newImages);
-                                                }}
-                                                fullWidth
-                                            />
-                                        </Grid>
-                                    </Grid>
-                                </>
-                            ))}
-                        </>
-                    )}
-                </DialogContent>
-                <DialogActions>
-                    <Button
-                        variant="primary"
-                        onClick={() => {
-                            setDialogOpen("");
-                        }}>
-                        {tr("cancel")}
-                    </Button>
-                    {checkUserPerm(curUserPerm, ["administrator", "manage_gallery"]) && (
-                        <Button
-                            variant="contained"
-                            color="info"
-                            onClick={() => {
-                                updateImages();
-                            }}
-                            disabled={dialogButtonDisabled}>
-                            {tr("save")}
-                        </Button>
-                    )}
-                </DialogActions>
-            </Dialog>
-            <SpeedDial ariaLabel={tr("controls")} sx={{ position: "fixed", bottom: 20, right: 20 }} icon={<SpeedDialIcon />}>
-                <SpeedDialAction
-                    key="settings"
-                    tooltipTitle={tr("settings")}
-                    icon={<FontAwesomeIcon icon={faGears} />}
-                    onClick={() => {
-                        setDialogOpen("settings");
-                    }}
-                />
-            </SpeedDial>
-            <Portal>
-                <Snackbar open={!!snackbarContent} autoHideDuration={5000} onClose={handleCloseSnackbar} anchorOrigin={{ vertical: "bottom", horizontal: "right" }}>
-                    <Alert onClose={handleCloseSnackbar} severity={snackbarSeverity}>
-                        {snackbarContent}
-                    </Alert>
-                </Snackbar>
-            </Portal>
-        </>
-    );
+        setBusy(true);
+        try {
+            const response = await request(`gallery/images?source=${source}`, {
+                method: "POST", data: source === "upload" ? file : { url: external },
+                headers: { ...headers(), "Content-Type": source === "upload" ? "application/octet-stream" : "application/json" },
+            });
+            if (draft.some(item => item.url === response.data.url)) throw new Error(t("gallery_duplicate"));
+            setDraft(items => [...items, { ...response.data, description: "", visible: true, pinned: false, cols: 1, rows: 1 }]);
+            setExternal("");
+        } catch (error) { report(error); }
+        finally { setBusy(false); }
+    };
+    const save = async () => {
+        setBusy(true);
+        try {
+            const gallery = draft.map(({ url, description, visible = true, pinned = false, cols = 1, rows = 1 }) => ({ url, description, visible, pinned, cols, rows }));
+            await request("config/global/gallery", { method: "PATCH", data: { gallery } });
+            setWebConfig(config => ({ ...config, gallery }));
+            setEditing(false);
+            await load();
+            setNotice({ severity: "success", message: t("gallery_updated") });
+        } catch (error) { report(error); }
+        finally { setBusy(false); }
+    };
+    const favorite = async image => {
+        if (!getAuthToken()) { report(new Error(t("gallery_login_favorite"))); return; }
+        setFavoriteBusy(current => ({ ...current, [image.id]: true }));
+        try {
+            const result = await request(`gallery/${image.id}/favorite`, { method: "PUT", data: { favorite: !image.favorited } });
+            setImages(items => items.map(item => item.id === image.id ? { ...item, ...result.data } : item));
+        } catch (error) { report(error); }
+        finally { setFavoriteBusy(current => ({ ...current, [image.id]: false })); }
+    };
+    const move = (index, offset) => setDraft(items => {
+        const next = [...items];
+        [next[index], next[index + offset]] = [next[index + offset], next[index]];
+        return next;
+    });
+    return <>
+        <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ mb: 2 }}>
+            <Typography variant="h5">{t("gallery")}</Typography>
+            <Stack direction="row" spacing={1}>
+                <Button onClick={load} disabled={loading}>{t("gallery_refresh")}</Button>
+                {canManage && <Button variant="contained" disabled={loading} onClick={() => { setDraft(images.map(item => ({ ...item }))); setEditing(true); }}>{t("gallery_manage")}</Button>}
+            </Stack>
+        </Stack>
+        {loading && <LinearProgress />}
+        {!loading && !images.length && <Typography sx={{ py: 6, textAlign: "center" }}>{t("no_image")}</Typography>}
+        <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", sm: "repeat(2, 1fr)", lg: "repeat(3, 1fr)" }, gap: 2 }}>
+            {[...images].sort((a, b) => Number(!!b.pinned) - Number(!!a.pinned)).map(image => <Card key={image.id}>
+                <Box component="button" onClick={() => setPreview(image)} aria-label={image.description || t("image")} sx={{ border: 0, p: 0, width: "100%", cursor: "pointer", background: "transparent" }}>
+                    <Box component="img" src={image.url} alt={image.description || ""} loading="lazy" sx={{ width: "100%", height: 240, objectFit: "cover", display: "block" }} />
+                </Box>
+                <CardContent>
+                    <Typography sx={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{image.description}</Typography>
+                    {image.pinned && <Typography variant="caption" color="primary">{t("gallery_pinned")}</Typography>}
+                    {image.visible === false && !image.pinned && <Typography variant="caption">{t("gallery_hidden")}</Typography>}
+                </CardContent>
+                <CardActions><Button disabled={favoriteBusy[image.id]} onClick={() => favorite(image)} aria-pressed={!!image.favorited}>{image.favorited ? "★" : "☆"} {t(image.favorited ? "gallery_unfavorite" : "gallery_favorite")} · {image.favorites || 0}</Button></CardActions>
+            </Card>)}
+        </Box>
+        <Dialog open={editing} onClose={() => !busy && setEditing(false)} fullWidth maxWidth="md">
+            <DialogTitle>{t("gallery_manage")}</DialogTitle>
+            <DialogContent>
+                <Typography variant="body2" sx={{ mb: 2 }}>{t("gallery_upload_note")}</Typography>
+                <Stack direction={{ xs: "column", sm: "row" }} spacing={1} sx={{ mb: 3 }}>
+                    <TextField label={t("gallery_external_url")} value={external} onChange={event => setExternal(event.target.value)} fullWidth disabled={busy} />
+                    <Button disabled={busy || !external.trim()} onClick={() => importImage("external")}>{t("gallery_import")}</Button>
+                    <Button component="label" disabled={busy} variant="outlined">{t("gallery_upload")}<input hidden type="file" accept="image/png,image/jpeg,image/webp,image/gif" onChange={event => { const file = event.target.files?.[0]; event.target.value = ""; if (file) importImage("upload", file); }} /></Button>
+                </Stack>
+                {busy && <LinearProgress />}
+                {draft.map((image, index) => <Card key={image.id || image.url} variant="outlined" sx={{ mb: 2, p: 2 }}>
+                    <Stack direction={{ xs: "column", sm: "row" }} spacing={2}>
+                        <Box component="img" src={image.url} alt="" sx={{ width: { xs: "100%", sm: 160 }, height: 120, objectFit: "cover", borderRadius: 1 }} />
+                        <Box sx={{ flex: 1 }}>
+                            <TextField label={t("gallery_description")} multiline minRows={2} value={image.description || ""} onChange={event => update(index, { description: event.target.value })} inputProps={{ maxLength: 2000 }} fullWidth disabled={busy} />
+                            <FormControlLabel label={t("gallery_visible")} control={<Checkbox checked={image.visible !== false || !!image.pinned} disabled={busy || !!image.pinned} onChange={event => update(index, { visible: event.target.checked })} />} />
+                            <FormControlLabel label={t("gallery_pin")} control={<Checkbox checked={!!image.pinned} disabled={busy} onChange={event => update(index, { pinned: event.target.checked, ...(event.target.checked ? { visible: true } : {}) })} />} />
+                        </Box>
+                    </Stack>
+                    <Stack direction="row" justifyContent="flex-end">
+                        <Button disabled={busy || index === 0} onClick={() => move(index, -1)}>{t("gallery_move_up")}</Button>
+                        <Button disabled={busy || index === draft.length - 1} onClick={() => move(index, 1)}>{t("gallery_move_down")}</Button>
+                        <Button color="error" disabled={busy} onClick={() => setDraft(items => items.filter((_, i) => i !== index))}>{t("delete")}</Button>
+                    </Stack>
+                </Card>)}
+            </DialogContent>
+            <DialogActions><Button disabled={busy} onClick={() => setEditing(false)}>{t("cancel")}</Button><Button disabled={busy} variant="contained" onClick={save}>{t("save")}</Button></DialogActions>
+        </Dialog>
+        <Dialog open={!!preview} onClose={() => setPreview(null)} fullWidth maxWidth="lg">
+            <DialogContent>{preview && <><Box component="img" src={preview.url} alt={preview.description || ""} sx={{ width: "100%", maxHeight: "75vh", objectFit: "contain" }} /><Typography sx={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{preview.description}</Typography></>}</DialogContent>
+            <DialogActions><Button onClick={() => setPreview(null)}>{t("close")}</Button></DialogActions>
+        </Dialog>
+        <Snackbar open={!!notice} autoHideDuration={6000} onClose={() => setNotice(null)}><Alert severity={notice?.severity || "info"} onClose={() => setNotice(null)}>{notice?.message}</Alert></Snackbar>
+    </>;
 };
-
 export default Gallery;

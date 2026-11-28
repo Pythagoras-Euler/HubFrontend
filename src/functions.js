@@ -4,7 +4,7 @@ import axiosRetry from "axios-retry";
 import LZString from "lz-string";
 import CryptoJS from "crypto-js";
 
-import i18n from "./i18n";
+import { applyUserLanguage, syncLanguageUser } from "./i18n";
 
 const customAxios = axios.create();
 axiosRetry(customAxios, {
@@ -172,6 +172,7 @@ export async function FetchProfile({ apiPath, setUsers, setCurUID, setCurUser, s
         let resp = await customAxios({ url: `${apiPath}/user/profile`, headers: { Authorization: `Bearer ${bearerToken}` } });
         if (resp.status === 200) {
             const curUser = resp.data;
+            syncLanguageUser(curUser.uid);
 
             setUsers(users => ({ ...users, [curUser.uid]: curUser }));
             setCurUID(curUser.uid);
@@ -182,8 +183,9 @@ export async function FetchProfile({ apiPath, setUsers, setCurUID, setCurUser, s
 
             customAxios({ url: `${apiPath}/user/language`, headers: { Authorization: `Bearer ${bearerToken}` } }).then(resp => {
                 if (resp.status === 200) {
+                    if (getAuthToken() !== bearerToken) return;
                     setUserSettings(userSettings => ({ ...userSettings, language: resp.data.language }));
-                    i18n.changeLanguage(resp.data.language);
+                    applyUserLanguage(resp.data.language);
                 }
             });
 
@@ -198,11 +200,16 @@ export async function FetchProfile({ apiPath, setUsers, setCurUID, setCurUser, s
                 return { ok: true, member: false };
             }
         } else if (resp.status === 401) {
+            syncLanguageUser(null);
             localStorage.removeItem("token");
+            setCurUID(null);
+            setCurUser({});
+            setCurUserPerm([]);
             setCurUserBanner({ name: "Login", role: "", avatar: "https://charlws.com/me.gif" });
             return { ok: false, member: false };
         }
     } else {
+        syncLanguageUser(null);
         setCurUID(null);
         setCurUser({});
         setCurUserPerm([]);

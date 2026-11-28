@@ -1,9 +1,10 @@
+import PasswordField from "../../components/password-field";
 import { useState, useCallback, useEffect, useContext } from "react";
 import { useTranslation } from "react-i18next";
 import { useLocation, useNavigate } from "react-router-dom";
 import { AppContext, ThemeContext } from "../../context";
 
-import { Button, Card, CardActions, CardContent, Typography, TextField, useTheme } from "@mui/material";
+import { Button, Card, CardActions, CardContent, Typography, useTheme } from "@mui/material";
 
 import { customAxios as axios } from "../../functions";
 
@@ -98,10 +99,9 @@ const EmailAuth = () => {
                         </Typography>
                     )}
                     {op === "rp" && (
-                        <TextField
+                        <PasswordField
                             label={tr("new_password")}
                             variant="outlined"
-                            type="password"
                             onChange={e => {
                                 setPassword(e.target.value);
                             }}

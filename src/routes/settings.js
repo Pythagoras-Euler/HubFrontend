@@ -1,3 +1,4 @@
+import PasswordField from "../components/password-field";
 import { isMemberID } from "../account-ids";
 import AvatarSettings from "../components/avatar-settings";
 import AccountIDSettings from "../components/account-id-settings";
@@ -5,7 +6,7 @@ import { useState, useCallback, useEffect, useContext, useRef, useMemo } from "r
 import { useNavigate } from "react-router-dom";
 import { AppContext, ThemeContext } from "../context";
 import { useTranslation } from "react-i18next";
-import i18n from "../i18n";
+import { applyUserLanguage } from "../i18n";
 import { debounce } from "lodash";
 
 import { Card, CardMedia, CardContent, Box, Tabs, Tab, Grid, Typography, Button, ButtonGroup, IconButton, Snackbar, Alert, useTheme, MenuItem, TextField, Dialog, DialogTitle, DialogContent, DialogActions, Slider, Divider, Chip, Tooltip, useMediaQuery } from "@mui/material";
@@ -473,7 +474,7 @@ const Settings = ({ defaultTab = 0 }) => {
             setLanguageLoading(true);
             let resp = await axios({ url: `${apiPath}/user/language`, data: { language: e.target.value }, method: "PATCH", headers: { Authorization: `Bearer ${getAuthToken()}` } });
             if (resp.status === 204) {
-                i18n.changeLanguage(e.target.value);
+                applyUserLanguage(e.target.value, true);
                 setUserSettings(prevSettings => ({ ...prevSettings, language: e.target.value }));
             } else {
                 setSnackbarContent(resp.data.error);
@@ -2377,7 +2378,7 @@ const Settings = ({ defaultTab = 0 }) => {
                                     md: 6,
                                     lg: 8,
                                 }}>
-                                <TextField label={tr("new_password")} value={newPassword} type="password" onChange={e => setNewPassword(e.target.value)} helperText={tr("password_requirements")} fullWidth size="small" />
+                                <PasswordField label={tr("new_password")} value={newPassword}  onChange={e => setNewPassword(e.target.value)} helperText={tr("password_requirements")} fullWidth size="small" />
                             </Grid>
                             <Grid
                                 size={{
