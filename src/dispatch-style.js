@@ -1,10 +1,10 @@
 export const isDispatchStyle = config => config?.ui_style === "dispatch";
 
-const accent = "#586b34";
+const accent = "#2563eb";
 const brandBlue = "#0e428c";
-const sidebar = "#202823";
+const sidebar = "#16283f";
 const surface = "#ffffff";
-const canvas = "#edf0e9";
+const canvas = "#eef3fa";
 
 export const dispatchTheme = {
     shape: { borderRadius: 0 },
@@ -14,9 +14,9 @@ export const dispatchTheme = {
     },
     palette: {
         background: { default: canvas, paper: surface },
-        text: { primary: "#222920", secondary: "#525d51" },
-        info: { main: accent },
-        success: { main: "#466934" },
+        text: { primary: "#1d2c40", secondary: "#52657d" },
+        info: { main: accent, light: "#93c5fd", dark: "#1d4ed8", contrastText: "#ffffff" },
+        success: { main: "#2563eb", light: "#93c5fd", dark: "#1d4ed8", contrastText: "#ffffff" },
     },
     components: {
         MuiPaper: { styleOverrides: { root: { borderRadius: 0 } } },
@@ -30,8 +30,8 @@ export const dispatchTheme = {
                 root: {
                     borderRadius: 0,
                     backgroundColor: surface,
-                    border: "1px solid #d8ded3",
-                    boxShadow: "0 2px 5px #2837250d",
+                    border: "1px solid #d3dfed",
+                    boxShadow: "0 2px 5px #1e3a5f0d",
                 },
             },
         },
@@ -41,22 +41,22 @@ export const dispatchTheme = {
             styleOverrides: {
                 paper: {
                     "&.hub-sidebar": {
-                        color: "#f1f4ef",
+                        color: "#eef4fc",
                         background: sidebar,
                         borderRight: 0,
                         "& .MuiList-root": { marginLeft: 0, marginRight: 0 },
-                        "& .MuiListItemIcon-root": { color: "#c6d2c3", minWidth: 32 },
+                        "& .MuiListItemIcon-root": { color: "#bfd0e6", minWidth: 32 },
                         "& .MuiListItemButton-root": {
                             minHeight: 36,
                             padding: "3px 20px",
                             margin: 0,
                             width: "100%",
                             borderRadius: 0,
-                            "&.Mui-selected, &.Mui-selected:hover": { backgroundColor: "#c6d594", color: "#202823" },
-                            "&.Mui-selected .MuiListItemIcon-root": { color: "#202823" },
-                            "&:hover": { backgroundColor: "#344037" },
+                            "&.Mui-selected, &.Mui-selected:hover": { backgroundColor: "#bfd7f4", color: "#16283f" },
+                            "&.Mui-selected .MuiListItemIcon-root": { color: "#16283f" },
+                            "&:hover": { backgroundColor: "#233d5e" },
                         },
-                        "& .MuiDivider-root": { borderColor: "#47534a" },
+                        "& .MuiDivider-root": { borderColor: "#3d5270" },
                     },
                 },
             },
