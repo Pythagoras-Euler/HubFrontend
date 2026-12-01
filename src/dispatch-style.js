@@ -66,6 +66,14 @@ export const dispatchTheme = {
 };
 
 export const dispatchHeader = {
+    "& a": { color: "inherit" },
+    "& .hub-header-control": {
+        color: "#ffffff", border: "1px solid #ffffff80", backgroundColor: "#ffffff0d",
+        borderRadius: 0, width: 36, height: 36, padding: "6px", flexShrink: 0,
+        "&:hover": { color: "#ffffff", backgroundColor: "#ffffff26", borderColor: "#ffffff" },
+        "&.Mui-focusVisible": { outline: "2px solid #ffffff", outlineOffset: 2 },
+    },
+    "& .hub-language-button": { width: "auto", minWidth: 64, padding: "6px 10px" },
     "& .user-profile": { margin: "4px 0", padding: "4px 6px", borderRadius: 0 },
     backgroundColor: brandBlue,
     color: "#ffffff",
@@ -73,5 +81,29 @@ export const dispatchHeader = {
     "& .user-profile:hover": { backgroundColor: "#123563" },
     "& .user-avatar": { width: 34, height: 34, borderRadius: 0 },
     "& .user-name": { fontSize: "0.92rem", maxWidth: { xs: 95, sm: 220 }, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
+    "& .user-info": { display: { xs: "none", sm: "block" } },
     "& .user-role": { fontSize: "0.74rem", opacity: 0.9 },
 };
+
+export function getDispatchTheme(mode = "light") {
+    if (mode !== "dark") return dispatchTheme;
+    const paper = "#152338";
+    return {
+        ...dispatchTheme,
+        palette: {
+            ...dispatchTheme.palette, mode: "dark",
+            background: { default: "#0b1423", paper },
+            text: { primary: "#e8effa", secondary: "#b2c1d6" },
+            divider: "#30455f",
+            info: { main: "#82b5ff", light: "#accfff", dark: "#4a91e0", contrastText: "#0b1423" },
+            success: { main: "#82b5ff", light: "#accfff", dark: "#4a91e0", contrastText: "#0b1423" },
+        },
+        components: {
+            ...dispatchTheme.components,
+            MuiCssBaseline: { styleOverrides: { body: { backgroundColor: "#0b1423 !important", color: "#e8effa" } } },
+            MuiCard: { styleOverrides: { root: { borderRadius: 0, backgroundColor: paper, border: "1px solid #30455f", boxShadow: "0 2px 5px #00000026" } } },
+            MuiMenu: { styleOverrides: { list: { backgroundColor: paper } } },
+            MuiDialog: { styleOverrides: { paper: { backgroundColor: paper } } },
+        },
+    };
+}

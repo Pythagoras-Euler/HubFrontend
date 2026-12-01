@@ -417,9 +417,9 @@ const TopBar = props => {
             }}>
             <Toolbar>
               <Box sx={{ display: "flex", flexGrow: 1, alignItems: "center" }}>
-                <Typography variant="body2">
+                <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
                   {isSm && (
-                    <IconButton
+                    <IconButton className={dispatch ? "hub-header-control" : undefined} color="inherit"
                       onClick={() => {
                         const toggleSidebar = new CustomEvent("toggleSidebar", {});
                         window.dispatchEvent(toggleSidebar);
@@ -427,7 +427,7 @@ const TopBar = props => {
                       <MenuRounded />
                     </IconButton>
                   )}
-                  {curUID !== null && <NotificationsPopover />}
+                  {curUID !== null && <NotificationsPopover className={dispatch ? "hub-header-control" : undefined} />}
                   {curUID === null && window.isElectron && localStorage.getItem("locked") !== "true" && (
                     <Tooltip placement="top" arrow title={tr("switch_drivers_hub")} PopperProps={{ modifiers: [{ name: "offset", options: { offset: [0, -10] } }] }}>
                       <IconButton
@@ -439,7 +439,7 @@ const TopBar = props => {
                       </IconButton>
                     </Tooltip>
                   )}
-                </Typography>
+                </Box>
                 {dispatch && <Typography component={Link} to="/overview" variant="subtitle2" noWrap sx={{ ml: 1, fontWeight: 700, display: { xs: "none", md: "block" } }}>
                   {webConfig.name}
                 </Typography>}
@@ -491,6 +491,8 @@ const TopBar = props => {
               </Box>
               <Tooltip arrow title={languageSwitchLabel}>
                 <Button
+                  className={dispatch ? "hub-header-control hub-language-button" : undefined}
+                  color={dispatch ? "inherit" : "primary"}
                   aria-label={languageSwitchLabel}
                   onClick={() => setPageLanguage(isChinese ? "en" : "zh")}
                   size="small"
@@ -499,8 +501,10 @@ const TopBar = props => {
                   {isChinese ? "EN" : "中文"}
                 </Button>
               </Tooltip>
-              {!dispatch && <Tooltip title={tr(nextTheme === "dark" ? "switch_to_dark" : "switch_to_light")}>
+              <Tooltip title={tr(nextTheme === "dark" ? "switch_to_dark" : "switch_to_light")}>
                 <IconButton
+                  className={dispatch ? "hub-header-control" : undefined}
+                  color={dispatch ? "inherit" : "default"}
                   aria-label={tr(nextTheme === "dark" ? "switch_to_dark" : "switch_to_light")}
                   sx={{ mr: 1, flexShrink: 0 }}
                   onClick={() => setThemeSettings(previous => ({
@@ -516,7 +520,7 @@ const TopBar = props => {
                   }))}>
                   {nextTheme === "dark" ? <DarkModeRounded /> : <LightModeRounded />}
                 </IconButton>
-              </Tooltip>}
+              </Tooltip>
               <div className="user-profile" onClick={handleProfileMenuOpen}>
                 <div className="user-info">
                   <div className="user-name">{curUserBanner.name}</div>

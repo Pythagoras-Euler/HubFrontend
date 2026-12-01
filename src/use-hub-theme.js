@@ -1,7 +1,7 @@
 import { useContext, useMemo } from "react";
 import { createTheme, useMediaQuery } from "@mui/material";
 import { AppContext, ThemeContext } from "./context";
-import { dispatchTheme, isDispatchStyle } from "./dispatch-style";
+import { getDispatchTheme, isDispatchStyle } from "./dispatch-style";
 import { getDesignTokens } from "./designs";
 
 export function useHubTheme() {
@@ -13,11 +13,11 @@ export function useHubTheme() {
     const dispatch = isDispatchStyle(webConfig);
     const designTokens = useMemo(() => dispatch
         ? getDesignTokens({ vtcBackground, customBackground, webConfig }, { themeSettings },
-            "light", "light", false, null, null, null, themeSettings.font_size)
+            themeMode, muiTheme[themeMode], false, null, null, null, themeSettings.font_size)
         : getDesignTokens({ vtcBackground, customBackground, webConfig }, { themeSettings, setThemeSettings },
             themeMode, muiTheme[themeMode], themeSettings.use_custom_theme, themeSettings.theme_background,
             themeSettings.theme_main, themeSettings.theme_darken_ratio, themeSettings.font_size),
     [dispatch, vtcBackground, customBackground, themeSettings, webConfig, themeMode, setThemeSettings]);
-    return useMemo(() => createTheme(designTokens, dispatch ? dispatchTheme : muiTheme[themeMode]),
+    return useMemo(() => createTheme(designTokens, dispatch ? getDispatchTheme(muiTheme[themeMode]) : muiTheme[themeMode]),
         [dispatch, designTokens, themeMode]);
 }

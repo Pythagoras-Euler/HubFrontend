@@ -14,7 +14,7 @@ import SimpleBar from "simplebar-react";
 
 import { customAxios as axios, getAuthToken } from "../functions";
 
-const NotificationsPopover = () => {
+const NotificationsPopover = ({ className }) => {
   const { t: tr } = useTranslation();
   const { apiPath, userSettings } = useContext(AppContext);
   const navigate = useNavigate();
@@ -127,7 +127,7 @@ const NotificationsPopover = () => {
 
   return (
     <>
-      <IconButton size="medium" color="inherit" onClick={handleClick}>
+      <IconButton className={className} aria-label={tr("notifications")} aria-expanded={open} size="medium" color="inherit" onClick={handleClick}>
         {unread >= 100 && (
           <Badge badgeContent="99+" color="error">
             <NotificationsRounded />
@@ -149,7 +149,7 @@ const NotificationsPopover = () => {
           vertical: "bottom",
           horizontal: "right",
         }}>
-        <List sx={{ minWidth: "400px", overflow: "hidden", backgroundColor: theme.palette.background.paper.substring(0, 7) }}>
+        <List sx={{ width: { xs: "calc(100vw - 32px)", sm: 400 }, maxWidth: "100%", overflow: "hidden", backgroundColor: theme.palette.background.paper.substring(0, 7) }}>
           <ListItem>
             <ListItemText primary={<Typography fontWeight="bold">{tr("notifications")}</Typography>} />
             <IconButton onClick={handleAllRead}>
