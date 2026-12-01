@@ -1,7 +1,8 @@
 export const isDispatchStyle = config => config?.ui_style === "dispatch";
 
-const accent = "#2563eb";
 const brandBlue = "#0e428c";
+const accent = brandBlue;
+export const dispatchIconStyle = { bgcolor: "#e8eff9", color: brandBlue };
 const sidebar = "#16283f";
 const surface = "#ffffff";
 const canvas = "#eef3fa";
@@ -15,8 +16,8 @@ export const dispatchTheme = {
     palette: {
         background: { default: canvas, paper: surface },
         text: { primary: "#1d2c40", secondary: "#52657d" },
-        info: { main: accent, light: "#93c5fd", dark: "#1d4ed8", contrastText: "#ffffff" },
-        success: { main: "#2563eb", light: "#93c5fd", dark: "#1d4ed8", contrastText: "#ffffff" },
+        info: { main: accent, light: "#93b9e8", dark: "#0a326c", contrastText: "#ffffff" },
+        success: { main: brandBlue, light: "#93b9e8", dark: "#0a326c", contrastText: "#ffffff" },
     },
     components: {
         MuiPaper: { styleOverrides: { root: { borderRadius: 0 } } },
@@ -53,7 +54,7 @@ export const dispatchTheme = {
                             width: "100%",
                             borderRadius: 0,
                             "&.Mui-selected, &.Mui-selected:hover": { backgroundColor: "#bfd7f4", color: "#16283f" },
-                            "&.Mui-selected .MuiListItemIcon-root": { color: "#16283f" },
+                            "&.Mui-selected .MuiListItemIcon-root": { color: brandBlue },
                             "&:hover": { backgroundColor: "#233d5e" },
                         },
                         "& .MuiDivider-root": { borderColor: "#3d5270" },

@@ -7,6 +7,7 @@ import { makeRequestsAuto, ConvertUnit, TSep } from "../functions";
 import StatCard from "./statcard";
 import { profileChartWindow, profileChartSeries } from "./profile-chart-data";
 import ChartRange from "./chart-range";
+import { dispatchIconStyle } from "../dispatch-style";
 
 export default function ProfileCharts({ userid, extended = false, showLifetime = true, compact = false, days: selectedDays, onDaysChange, windowOverride }) {
     const { apiPath, userSettings } = useContext(AppContext);
@@ -50,7 +51,7 @@ export default function ProfileCharts({ userid, extended = false, showLifetime =
                                 {format(series[key].reduce((sum, value) => sum + (value ?? 0), 0))}
                             </Typography>
                         </Box>
-                        <Box sx={{ display: "grid", placeItems: "center", p: 1, borderRadius: 2, bgcolor: "#edf2e4", color: "info.main" }}>{icon}</Box>
+                        <Box sx={{ display: "grid", placeItems: "center", p: 1, borderRadius: 2, ...dispatchIconStyle }}>{icon}</Box>
                     </CardContent>
                 </Card>
             </Grid>)}
@@ -60,7 +61,7 @@ export default function ProfileCharts({ userid, extended = false, showLifetime =
             <Grid container spacing={2}>{cards.map(([key, label, icon, format]) => <Grid key={key} size={{ xs: 12, sm: 6, lg: extended ? 4 : 6 }}>
             <StatCard icon={icon} title={tr(label)} inputs={series[key]} latest={format(series[key].reduce((sum, v) => sum + (v ?? 0), 0))}
                 originalInputs={series[key].map(value => value === null ? "-*-*-" : format(value))} xAxis={series.axis}
-                emptyText={key === "drivers" ? tr("chart_no_new_drivers") : series.activity[key === "euro" || key === "dollar" ? key : "all"] ? undefined : tr("profile_no_activity")} color={key === "fuel" ? "#e39a20" : key === "distance" || key === "jobs" ? "#2196f3" : "#2eaa78"} size="small" height="100px" />
+                emptyText={key === "drivers" ? tr("chart_no_new_drivers") : series.activity[key === "euro" || key === "dollar" ? key : "all"] ? undefined : tr("profile_no_activity")} color={compact ? dispatchIconStyle.color : key === "fuel" ? "#e39a20" : key === "distance" || key === "jobs" ? "#2196f3" : "#2eaa78"} size="small" height="100px" />
         </Grid>)}</Grid></Box>}
         {showLifetime && <Typography variant="subtitle2" sx={{ mt: 2 }}>{tr("profile_lifetime_stats")}</Typography>}
     </Box>;
