@@ -13,6 +13,7 @@ import { Projection } from "ol/proj";
 import { Fill, Stroke, Style } from "ol/style";
 import CircleStyle from "ol/style/Circle";
 import { Heatmap as HeatmapLayer } from "ol/layer";
+import { unByKey } from "ol/Observable";
 
 import { makeRequestsAuto } from "../functions";
 
@@ -57,11 +58,16 @@ const TileMap = ({ tilesUrl, title, style, route, markers, points, onPointClick,
       mapRef.current?.setTarget(null);
       mapRef.current?.dispose();
       mapRef.current = null;
+      pointsLayer.current = undefined;
+      heatmapLayer.current = undefined;
+      deliveryLayer.current = undefined;
+      pointsRef.current = [];
     };
   }, []);
 
   useEffect(() => {
     let cancelled = false;
+    const listeners = [];
 
     async function doLoad({ tilesUrl, route, points, showOrangeOnly }) {
       if (!isMountedRef.current) {
@@ -183,7 +189,7 @@ const TileMap = ({ tilesUrl, title, style, route, markers, points, onPointClick,
         map.getView().fit(source.getExtent(), { padding: [90, 35, 35, 35], maxZoom: 5 });
       }
 
-      if (points !== undefined && points !== null && points.length !== 0 && (pointsRef.current !== points || orangeOnlyRef.current !== showOrangeOnly)) {
+      if (Array.isArray(points) && (pointsRef.current !== points || orangeOnlyRef.current !== showOrangeOnly)) {
         const zoom = map.getView().getZoom();
 
         pointsRef.current = points;
@@ -213,7 +219,6 @@ const TileMap = ({ tilesUrl, title, style, route, markers, points, onPointClick,
           pointsLayer.current = new VectorLayer({
             source: dataSource,
             minZoom: 6,
-            maxZoom: 8,
           });
           map.addLayer(pointsLayer.current);
         } else {
@@ -223,7 +228,6 @@ const TileMap = ({ tilesUrl, title, style, route, markers, points, onPointClick,
         let oldHeatmapLayer = heatmapLayer.current;
         heatmapLayer.current = new HeatmapLayer({
           source: dataSource,
-          minZoom: 0,
           maxZoom: 6,
         });
         heatmapLayer.current.setOpacity(0.8);
@@ -246,7 +250,7 @@ const TileMap = ({ tilesUrl, title, style, route, markers, points, onPointClick,
         }
       }
 
-      map.getView().on("change:resolution", () => {
+      listeners.push(map.getView().on("change:resolution", () => {
         const zoom = map.getView().getZoom();
 
         if (!pointsLayer.current || !heatmapLayer.current) {
@@ -263,10 +267,10 @@ const TileMap = ({ tilesUrl, title, style, route, markers, points, onPointClick,
           heatmapLayer.current.setBlur(15);
           heatmapLayer.current.setRadius(8);
         }
-      });
+      }));
 
       if (onPointClick !== undefined) {
-        map.on("pointermove", function (evt) {
+        listeners.push(map.on("pointermove", function (evt) {
           if (evt.dragging || pointsLayer.current === undefined || !map.getLayers().getArray().includes(pointsLayer.current)) {
             return;
           }
@@ -277,9 +281,9 @@ const TileMap = ({ tilesUrl, title, style, route, markers, points, onPointClick,
           } else {
             map.getTarget().style.cursor = "";
           }
-        });
+        }));
 
-        map.on("click", function (evt) {
+        listeners.push(map.on("click", function (evt) {
           if (evt.dragging || pointsLayer.current === undefined || !map.getLayers().getArray().includes(pointsLayer.current)) {
             return;
           }
@@ -288,14 +292,14 @@ const TileMap = ({ tilesUrl, title, style, route, markers, points, onPointClick,
           if (hit) {
             map.forEachFeatureAtPixel(pixel, feature => {
               const featureProperties = feature.getProperties();
-              onPointClick(featureProperties.info);
+              if (featureProperties.info) onPointClick(featureProperties.info);
             });
           }
-        });
+        }));
       }
 
       if (onBoundaryChange !== undefined) {
-        map.on("moveend", () => {
+        listeners.push(map.on("moveend", () => {
           const view = map.getView();
           const center = view.getCenter();
           const resolution = view.getResolution();
@@ -310,14 +314,14 @@ const TileMap = ({ tilesUrl, title, style, route, markers, points, onPointClick,
             y2: parseInt(-extent[1]),
           };
           onBoundaryChange(boundary);
-        });
+        }));
       }
 
     }
 
     doLoad({ tilesUrl, route, points, showOrangeOnly });
-    return () => { cancelled = true; };
-  }, [apiPath, tilesUrl, route, markers, points, showOrangeOnly]);
+    return () => { cancelled = true; unByKey(listeners); };
+  }, [apiPath, tilesUrl, route, markers, points, showOrangeOnly, onBoundaryChange, onPointClick]);
 
   return (
     <div style={{ borderRadius: "10px", overflow: "hidden", height: "600px", ...style }}>
