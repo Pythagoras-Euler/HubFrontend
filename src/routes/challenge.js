@@ -102,6 +102,7 @@ const ControlButtons = memo(({ challenge, onUpdateDelivery, onEdit, onDelete }) 
 });
 
 const ParseChallenges = (curUser, userDrivenDistance, CHALLENGE_TYPES, tr, challenges, theme, onUpdateDelivery, onEdit, onDelete) => {
+    challenges = challenges.map(challenge => ({ ...challenge }));
     for (let i = 0; i < challenges.length; i++) {
         let challenge = challenges[i];
         const re = challenge.description.match(/^\[Image src="(.+)"\]/);
@@ -112,7 +113,7 @@ const ParseChallenges = (curUser, userDrivenDistance, CHALLENGE_TYPES, tr, chall
         challenges[i].metaType = CHALLENGE_TYPES[challenges[i].type];
         challenges[i].metaProgress = <LinearProgress variant="determinate" color="success" value={Math.min(parseInt((challenges[i].current_delivery_count / challenges[i].delivery_count) * 100) + 1, 100)} sx={{ width: "100%" }} />;
 
-        let qualified = checkUserRole(curUser, challenge.required_roles) && challenge.required_distance <= userDrivenDistance;
+        let qualified = (challenge.required_roles.length === 0 || checkUserRole(curUser, challenge.required_roles)) && challenge.required_distance <= userDrivenDistance;
         let completed = parseInt(challenge.current_delivery_count) >= parseInt(challenge.delivery_count);
         let statusIcon =
             challenge.start_time * 1000 <= Date.now() && challenge.end_time * 1000 >= Date.now() ? (
@@ -264,7 +265,7 @@ const ChallengesMemo = memo(({ userDrivenDistance, challengeList, setChallengeLi
     const { apiPath, curUser, curUserPerm, userSettings } = useContext(AppContext);
     const { cache, setCache } = useContext(CacheContext);
 
-    const CHALLENGE_TYPES = useMemo(() => ["", tr("personal_onetime"), tr("company_onetime"), tr("personal_recurring"), tr("personal_distancebased"), tr("company_distancebased")], []);
+    const CHALLENGE_TYPES = useMemo(() => ["", tr("personal_onetime"), tr("company_onetime"), tr("personal_recurring"), tr("personal_distancebased"), tr("company_distancebased")], [tr]);
 
     const columns = useMemo(
         () => [
@@ -275,7 +276,7 @@ const ChallengesMemo = memo(({ userDrivenDistance, challengeList, setChallengeLi
             { id: "metaProgress", label: tr("progress"), orderKey: "delivery_count", defaultOrder: "asc" },
             { id: "metaStatus", label: tr("status") },
         ],
-        []
+        [tr]
     );
     const staffColumns = useMemo(
         () => [
@@ -287,7 +288,7 @@ const ChallengesMemo = memo(({ userDrivenDistance, challengeList, setChallengeLi
             { id: "metaStatus", label: tr("status") },
             { id: "metaControls", label: tr("operations") },
         ],
-        []
+        [tr]
     );
 
     const inited = useRef(false);
@@ -346,7 +347,7 @@ const ChallengesMemo = memo(({ userDrivenDistance, challengeList, setChallengeLi
         setUpcomingChallenges(ParseChallenges(curUser, userDrivenDistance, CHALLENGE_TYPES, tr, rawUpcomingChallenges, theme, onUpdateDelivery, onEdit, onDelete));
         setActiveChallenges(ParseChallenges(curUser, userDrivenDistance, CHALLENGE_TYPES, tr, rawActiveChallenges, theme, onUpdateDelivery, onEdit, onDelete));
         setChallengeList(ParseChallenges(curUser, userDrivenDistance, CHALLENGE_TYPES, tr, rawChallengeList, theme, onUpdateDelivery, onEdit, onDelete));
-    }, [rawUpcomingChallenges, rawActiveChallenges, rawChallengeList, theme]);
+    }, [rawUpcomingChallenges, rawActiveChallenges, rawChallengeList, theme, tr, CHALLENGE_TYPES, curUser, userDrivenDistance]);
 
     return (
         <>
@@ -419,8 +420,6 @@ const Challenges = () => {
     }, []);
 
     const [dialogOpen, setDialogOpen] = useState(false);
-    const [dialogTitle, setDialogTitle] = useState(tr("create_challenge"));
-    const [dialogButton, setDialogButton] = useState(tr("create"));
     const [dialogDelete, setDialogDelete] = useState(false);
     const [toDelete, setToDelete] = useState(null);
     const [dialogManagers, setDialogManagers] = useState(false);
@@ -532,7 +531,7 @@ const Challenges = () => {
 
             let progress = <LinearProgress variant="determinate" color="success" value={Math.min(parseInt((challenge.current_delivery_count / challenge.delivery_count) * 100) + 1, 100)} sx={{ width: "100%" }} />;
 
-            let qualified = checkUserRole(curUser, challenge.required_roles) && challenge.required_distance <= userDrivenDistance;
+            let qualified = (challenge.required_roles.length === 0 || checkUserRole(curUser, challenge.required_roles)) && challenge.required_distance <= userDrivenDistance;
             let qualifiedStatus =
                 userDrivenDistance !== -1 ? (
                     <>
@@ -569,8 +568,8 @@ const Challenges = () => {
 
             let completed_users = "";
             for (let i = 0; i < challenge.record.length; i++) {
-                let extrainfo = `${challenge.record[i].job_count} Jobs / ${ConvertUnit(userSettings.unit, "km", challenge.record[i].job_distance)}`;
-                if (challenge.record[i].is_completed) extrainfo += ` / ${challenge.record[i].points} Pts`;
+                let extrainfo = `${tr("challenge_job_count", { count: challenge.record[i].job_count })} / ${ConvertUnit(userSettings.unit, "km", challenge.record[i].job_distance)}`;
+                if (challenge.record[i].is_completed) extrainfo += ` / ${tr("challenge_points", { points: challenge.record[i].points })}`;
                 completed_users = (
                     <>
                         {completed_users} <UserCard user={challenge.record[i].user} inline={true} /> <Chip color="secondary" size="small" label={extrainfo}></Chip>
@@ -579,13 +578,13 @@ const Challenges = () => {
                 );
             }
 
-            const lmi = [{ name: tr("type"), value: CHALLENGE_TYPES[challenge.type] }, { name: tr("reward_points"), key: "reward_points" }, { name: tr("start_time"), value: <TimeDelta timestamp={challenge.start_time * 1000} /> }, { name: tr("end_time"), value: <TimeDelta timestamp={challenge.end_time * 1000} /> }, { name: tr("status"), value: status }, {}, { name: tr("deliveries"), key: "delivery_count" }, { name: tr("current_deliveries"), key: "current_delivery_count" }, { name: tr("progress"), value: progress }, {}, { name: tr("required_roles"), value: required_roles }, { name: tr("required_distance_driven"), value: ConvertUnit(userSettings.unit, "km", challenge.required_distance) }, { name: tr("qualification"), value: qualifiedStatus }, {}, { name: tr("completed_members"), value: completed_users }];
+            const lmi = [{ name: tr("type"), value: CHALLENGE_TYPES[challenge.type] }, { name: tr("reward_points"), key: "reward_points" }, { name: tr("start_time"), value: <TimeDelta timestamp={challenge.start_time * 1000} /> }, { name: tr("end_time"), value: <TimeDelta timestamp={challenge.end_time * 1000} /> }, { name: tr("status"), value: status }, {}, { name: tr([4, 5].includes(Number(challenge.type)) ? "challenge_target_distance" : "challenge_target_deliveries"), key: "delivery_count" }, { name: tr([4, 5].includes(Number(challenge.type)) ? "challenge_current_distance" : "challenge_current_deliveries"), key: "current_delivery_count" }, { name: tr("progress"), value: progress }, {}, { name: tr("required_roles"), value: required_roles }, { name: tr("required_distance_driven"), value: ConvertUnit(userSettings.unit, "km", challenge.required_distance) }, { name: tr("qualification"), value: qualifiedStatus }, {}, { name: tr("challenge_contributors"), value: completed_users }];
             setListModalItems(lmi);
             setListModalOpen(true);
 
             window.loading -= 1;
         },
-        [apiPath]
+        [apiPath, tr, curUser, userDrivenDistance, allRoles, userSettings.unit]
     );
 
     const updateDlog = useCallback(challenge => {
@@ -663,7 +662,7 @@ const Challenges = () => {
             }
             setSubmitLoading(false);
         },
-        [apiPath, editId, modalChallenge]
+        [apiPath, editId, modalChallenge, tr]
     );
 
     const formatFieldName = useCallback(key => {
@@ -731,17 +730,15 @@ const Challenges = () => {
         };
 
         return fieldNames[key] || key;
-    }, []);
+    }, [tr]);
 
     const createChallenge = useCallback(() => {
         if (editId !== null) {
             setEditId(null);
             clearModal();
         }
-        setDialogTitle(tr("create_challenge"));
-        setDialogButton(tr("create"));
         setDialogOpen(true);
-    }, [editId]);
+    }, [editId, tr]);
 
     const editChallenge = useCallback(
         async challenge => {
@@ -753,14 +750,11 @@ const Challenges = () => {
 
             setModalChallenge(challenge);
             setEditId(challenge.challengeid);
-
-            setDialogTitle(tr("edit_challenge"));
-            setDialogButton(tr("edit"));
             setDialogOpen(true);
 
             window.loading -= 1;
         },
-        [apiPath]
+        [apiPath, tr]
     );
 
     const deleteChallenge = useCallback(
@@ -784,7 +778,7 @@ const Challenges = () => {
                 setToDelete(challenge);
             }
         },
-        [apiPath]
+        [apiPath, tr]
     );
 
     return (
@@ -830,7 +824,7 @@ const Challenges = () => {
                 </DialogActions>
             </Dialog>
             <Dialog open={dialogOpen} onClose={() => setDialogOpen(false)}>
-                <DialogTitle>{dialogTitle}</DialogTitle>
+                <DialogTitle>{tr(editId === null ? "create_challenge" : "edit_challenge")}</DialogTitle>
                 <DialogContent>
                     <form onSubmit={handleSubmit} style={{ marginTop: "5px" }}>
                         <Grid container spacing={2}>
@@ -875,14 +869,14 @@ const Challenges = () => {
                             <Grid size={6}>
                                 <FormControl component="fieldset">
                                     <FormLabel component="legend">{tr("public_job_requirements")}</FormLabel>
-                                    <RadioGroup value={String(modalChallenge.public_details)} row onChange={e => setModalChallenge({ ...modalChallenge, public_details: e.target.value === true })}>
+                                    <RadioGroup value={String(modalChallenge.public_details)} row onChange={e => setModalChallenge({ ...modalChallenge, public_details: e.target.value === "true" })}>
                                         <FormControlLabel value={true} control={<Radio />} label={tr("yes")} />
                                         <FormControlLabel value={false} control={<Radio />} label={tr("no")} />
                                     </RadioGroup>
                                 </FormControl>
                             </Grid>
                             <Grid size={6}>
-                                <TextField label={tr("delivery_count")} type="text" value={modalChallenge.delivery_count} onChange={e => setModalChallenge({ ...modalChallenge, delivery_count: e.target.value })} fullWidth />
+                                <TextField label={tr([4, 5].includes(Number(modalChallenge.type)) ? "challenge_target_distance" : "challenge_target_deliveries")} type="text" value={modalChallenge.delivery_count} onChange={e => setModalChallenge({ ...modalChallenge, delivery_count: e.target.value })} fullWidth />
                             </Grid>
                             <Grid style={{ paddingTop: 0 }} size={6}>
                                 <RoleSelect initialRoles={modalChallenge.required_roles} onUpdate={newRoles => setModalChallenge({ ...modalChallenge, required_roles: newRoles.map(role => role.id) })} label={tr("required_roles")} showAllRoles={true} />
@@ -898,7 +892,7 @@ const Challenges = () => {
                             </Grid>
                             <Grid size={6}>
                                 <FormControl component="fieldset" sx={{ mb: "10px" }}>
-                                    <FormControlLabel key="pin" control={<Checkbox name={tr("pin")} checked={modalChallenge.is_pinned} onChange={() => setModalChallenge({ ...modalChallenge, is_pinned: e.target.value === true })} />} label={tr("pin")} />
+                                    <FormControlLabel key="pin" control={<Checkbox name={tr("pin")} checked={modalChallenge.is_pinned} onChange={e => setModalChallenge({ ...modalChallenge, is_pinned: e.target.checked })} />} label={tr("pin")} />
                                 </FormControl>
                             </Grid>
                         </Grid>
@@ -907,11 +901,12 @@ const Challenges = () => {
                     <Typography variant="h6" style={{ marginTop: "20px", marginBottom: "5px" }}>
                         {tr("job_requirements")}
                     </Typography>
+                    <Typography variant="body2" sx={{ mb: 2 }}>{tr("challenge_ratio_help")}</Typography>
                     {Object.entries(jobReqGroups).map(([group, keys]) => {
                         if (!expandedGroups.includes(group))
                             return (
                                 <Typography variant="body2" fontWeight="bold" style={{ display: "flex", alignItems: "center", cursor: "pointer" }} onClick={() => setExpandedGroups(expandedGroups => [...expandedGroups, group])}>
-                                    <div style={{ flexGrow: 1 }}>{replaceUnderscores(group)}</div>
+                                    <div style={{ flexGrow: 1 }}>{tr(`challenge_group_${group}`)}</div>
                                     <IconButton style={{ transition: "transform 0.2s", transform: expandedGroups.includes(group) ? "rotate(180deg)" : "none" }}>
                                         <ExpandMoreRounded />
                                     </IconButton>
@@ -920,15 +915,15 @@ const Challenges = () => {
                         return (
                             <>
                                 <Typography variant="body2" fontWeight="bold" style={{ display: "flex", alignItems: "center", cursor: "pointer" }} onClick={() => setExpandedGroups(expandedGroups => expandedGroups.filter(item => item != group))}>
-                                    <div style={{ flexGrow: 1 }}>{replaceUnderscores(group)}</div>
+                                    <div style={{ flexGrow: 1 }}>{tr(`challenge_group_${group}`)}</div>
                                     <IconButton style={{ transition: "transform 0.2s", transform: expandedGroups.includes(group) ? "rotate(180deg)" : "none" }}>
                                         <ExpandMoreRounded />
                                     </IconButton>
                                 </Typography>
                                 {group === "misc" && (
                                     <Typography variant="body2" sx={{ mb: "15px" }}>
-                                        - Warp refers to game speed (not truck speed). Value above 1 refers to game being sped up, and value below 1 refers to game being slowed down. This attribute only applies to jobs tracked with Trucky. When set, jobs not tracked with Trucky will not be considered a valid challenge job.
-                                        <br />- Enabled realistic settings is also exclusive to Trucky. When set, jobs not tracked with Trucky will not be considered a valid challenge job.
+                                        {tr("challenge_warp_help")}
+                                        <br />{tr("challenge_realistic_help")}
                                     </Typography>
                                 )}
                                 {expandedGroups.includes(group) && (
@@ -948,6 +943,8 @@ const Challenges = () => {
                                                                     }}>
                                                                     <Typography variant="body2">{formatFieldName(key)}</Typography>
                                                                     <Select
+                                                                        placeholder={tr("challenge_select_placeholder")}
+                                                                        noOptionsMessage={() => tr("challenge_no_options")}
                                                                         isMulti
                                                                         options={[
                                                                             { value: "eut2", label: "ETS2" },
@@ -981,6 +978,9 @@ const Challenges = () => {
                                                                     }}>
                                                                     <Typography variant="body2">{formatFieldName(key)}</Typography>
                                                                     <CreatableSelect
+                                                                        formatCreateLabel={value => tr("challenge_create_option", { value })}
+                                                                        placeholder={tr("challenge_select_placeholder")}
+                                                                        noOptionsMessage={() => tr("challenge_no_options")}
                                                                         isMulti
                                                                         options={Object.keys(cargoMarkets).map(marketID => ({ value: marketID, label: cargoMarkets[marketID] }))}
                                                                         className="basic-select"
@@ -1010,6 +1010,9 @@ const Challenges = () => {
                                                                 }}>
                                                                 <Typography variant="body2">{formatFieldName(key)}</Typography>
                                                                 <CreatableSelect
+                                                                    formatCreateLabel={value => tr("challenge_create_option", { value })}
+                                                                    placeholder={tr("challenge_select_placeholder")}
+                                                                    noOptionsMessage={() => tr("challenge_no_options")}
                                                                     defaultValue={value
                                                                         .split(",")
                                                                         .splice(Number(value === ""))
@@ -1043,6 +1046,9 @@ const Challenges = () => {
                                                                 }}>
                                                                 <Typography variant="body2">{formatFieldName(key)}</Typography>
                                                                 <CreatableSelect
+                                                                    formatCreateLabel={value => tr("challenge_create_option", { value })}
+                                                                    placeholder={tr("challenge_select_placeholder")}
+                                                                    noOptionsMessage={() => tr("challenge_no_options")}
                                                                     defaultValue={value
                                                                         .split(",")
                                                                         .splice(Number(value === ""))
@@ -1077,6 +1083,9 @@ const Challenges = () => {
                                                                 }}>
                                                                 <Typography variant="body2">{formatFieldName(key)}</Typography>
                                                                 <CreatableSelect
+                                                                    formatCreateLabel={value => tr("challenge_create_option", { value })}
+                                                                    placeholder={tr("challenge_select_placeholder")}
+                                                                    noOptionsMessage={() => tr("challenge_no_options")}
                                                                     defaultValue={value
                                                                         .split(",")
                                                                         .splice(Number(value === ""))
@@ -1110,6 +1119,9 @@ const Challenges = () => {
                                                                 }}>
                                                                 <Typography variant="body2">{formatFieldName(key)}</Typography>
                                                                 <CreatableSelect
+                                                                    formatCreateLabel={value => tr("challenge_create_option", { value })}
+                                                                    placeholder={tr("challenge_select_placeholder")}
+                                                                    noOptionsMessage={() => tr("challenge_no_options")}
                                                                     defaultValue={value
                                                                         .split(",")
                                                                         .splice(Number(value === ""))
@@ -1143,6 +1155,9 @@ const Challenges = () => {
                                                                 }}>
                                                                 <Typography variant="body2">{formatFieldName(key)}</Typography>
                                                                 <CreatableSelect
+                                                                    formatCreateLabel={value => tr("challenge_create_option", { value })}
+                                                                    placeholder={tr("challenge_select_placeholder")}
+                                                                    noOptionsMessage={() => tr("challenge_no_options")}
                                                                     defaultValue={value
                                                                         .split(",")
                                                                         .splice(Number(value === ""))
@@ -1186,10 +1201,10 @@ const Challenges = () => {
                                                                     }
                                                                     fullWidth>
                                                                     <MenuItem key={true} value={true}>
-                                                                        Yes
+                                                                        {tr("yes")}
                                                                     </MenuItem>
                                                                     <MenuItem key={false} value={false}>
-                                                                        No
+                                                                        {tr("no")}
                                                                     </MenuItem>
                                                                 </TextField>
                                                             </Grid>
@@ -1204,15 +1219,18 @@ const Challenges = () => {
                                                                     }}>
                                                                     <Typography variant="body2">{formatFieldName(key)}</Typography>
                                                                     <CreatableSelect
+                                                                        formatCreateLabel={value => tr("challenge_create_option", { value })}
+                                                                        placeholder={tr("challenge_select_placeholder")}
+                                                                        noOptionsMessage={() => tr("challenge_no_options")}
                                                                         isMulti
-                                                                        options={TRUCKY_REALISTIC_SETTINGS.map(item => ({ value: item, label: replaceUnderscores(item) }))}
+                                                                        options={TRUCKY_REALISTIC_SETTINGS.map(item => ({ value: item, label: tr(`challenge_setting_${item}`, { defaultValue: replaceUnderscores(item) }) }))}
                                                                         className="basic-select"
                                                                         classNamePrefix="select"
                                                                         styles={customSelectStyles(theme)}
                                                                         value={value
                                                                             .split(",")
                                                                             .splice(Number(value === ""))
-                                                                            .map(item => ({ value: item, label: replaceUnderscores(item) }))}
+                                                                            .map(item => ({ value: item, label: tr(`challenge_setting_${item}`, { defaultValue: replaceUnderscores(item) }) }))}
                                                                         onChange={newItems => {
                                                                             setModalChallenge({
                                                                                 ...modalChallenge,
@@ -1264,7 +1282,7 @@ const Challenges = () => {
                         {tr("cancel")}
                     </Button>
                     <Button variant="contained" onClick={handleSubmit} disabled={submitLoading}>
-                        {dialogButton}
+                        {tr(editId === null ? "create" : "edit")}
                     </Button>
                 </DialogActions>
             </Dialog>
