@@ -7,23 +7,24 @@ import { Card, Box, Grid, Dialog, DialogActions, DialogContent, DialogTitle, But
 import { makeRequestsAuto } from "../functions";
 import UserCard from "../components/usercard";
 import TileMap from "../components/tilemap";
+import { mapFeedPoints } from "../map-feed";
 
 const Map = () => {
 
     const { t: tr } = useTranslation();
     const { apiPath, webConfig, users, memberUIDs, dlogDetailsCache } = useContext(AppContext);
-    const allMembers = memberUIDs.map(uid => users[uid]);
+    const allMembers = useMemo(() => memberUIDs.map(uid => users[uid]), [memberUIDs, users]);
 
     const [servers, setServers] = useState([]);
+    const [serversStale, setServersStale] = useState(false);
     const [serverId, setServerId] = useState('');
     const server = servers.find(item => item.id === serverId);
     const [points, setPoints] = useState([]);
+    const [feedStatus, setFeedStatus] = useState('loading');
     const [boundary, setBoundary] = useState({});
     const [displayUser, setDisplayUser] = useState({});
     const [orangeOnly, setOrangeOnly] = useState(false);
     const handleToggleVtcOnly = useCallback(() => setOrangeOnly(value => !value), []);
-    const boundaryRef = useRef(boundary);
-    boundaryRef.current = boundary;
     const memberIds = allMembers.filter(Boolean).map(member => String(member.truckersmpid));
     const membersRef = useRef(memberIds);
     membersRef.current = memberIds;
@@ -31,31 +32,38 @@ const Map = () => {
         let active = true;
         async function load() {
             const [data] = await makeRequestsAuto([{url: `${apiPath}/map/servers`, auth:false}]);
-            if (!active || !Array.isArray(data?.servers)) return;
+            if (!active) return;
+            if (!Array.isArray(data?.servers)) {setServersStale(true); return;}
+            setServersStale(Boolean(data.stale));
             setServers(data.servers);
             setServerId(current => data.servers.some(s => s.id === current) ? current : (data.servers.find(s => s.online)?.id ?? data.servers[0]?.id ?? ''));
         }
-        load(); const timer = setInterval(load, 300000);
+        load(); const timer = setInterval(load, 30000);
         return () => {active=false; clearInterval(timer);};
     }, [apiPath]);
     useEffect(() => {
-        let active = true, running = false;
-        const controller = new AbortController();
-        setPoints([]); setBoundary({}); boundaryRef.current = {};
+        setPoints([]); setBoundary({}); setFeedStatus('loading');
+    }, [server?.id]);
+    useEffect(() => {
+        let active = true, running = false, controller;
         async function load() {
-            const b = boundaryRef.current;
+            const b = boundary;
             if (running || !server?.online || !server.mapid || b.x1 === undefined) return;
             running = true;
+            controller = new AbortController();
+            const timeout = setTimeout(() => controller.abort(), 12000);
             try {
                 const response = await fetch(`https://tracker.ets2map.com/v3/area?x1=${b.x1}&y1=${b.y2}&x2=${b.x2}&y2=${b.y1}&server=${server.mapid}`, {signal:controller.signal});
                 if (!response.ok) throw Error('Map feed unavailable');
                 const data = await response.json();
-                if (active) setPoints((Array.isArray(data.Data) ? data.Data : []).map(item => ({x:item.X,y:item.Y,color:membersRef.current.includes(String(item.MpId)) ? '#f39621' : '#158CFB',info:{...item}})));
-            } catch {if (active) setPoints([]);} finally {running=false;}
+                const nextPoints = mapFeedPoints(data, membersRef.current);
+                if (active) {setPoints(nextPoints); setFeedStatus('ready');}
+            } catch {if (active) setFeedStatus('error');} finally {clearTimeout(timeout); running=false;}
         }
+        load();
         const timer = setInterval(load,5000);
-        return () => {active=false;controller.abort();clearInterval(timer);};
-    }, [server?.id, server?.mapid, server?.online]);
+        return () => {active=false;controller?.abort();clearInterval(timer);};
+    }, [server?.id, server?.mapid, server?.online, boundary.x1, boundary.y1, boundary.x2, boundary.y2]);
 
     const cityIDs = useMemo(() => {
         let ids = {};
@@ -98,8 +106,9 @@ const Map = () => {
     }, [dlogDetailsCache]);
 
     const handlePointClick = useCallback(data => {
-        let info = data.info;
-        if (info.Job !== undefined && info.Job.LoadName !== "") {
+        if (!data?.info) return;
+        let info = { ...data.info };
+        if (info.Job?.LoadName) {
             if (cargoIDs[info.Job.LoadName.replace("cargo.", "")] !== undefined) {
                 info.cargo = cargoIDs[info.Job.LoadName.replace("cargo.", "")];
             } else {
@@ -117,13 +126,13 @@ const Map = () => {
             }
         }
         for (let i = 0; i < allMembers.length; i++) {
-            if (allMembers[i].truckersmpid === info.MpId) {
+            if (allMembers[i] && String(allMembers[i].truckersmpid) === String(info.MpId)) {
                 setDisplayUser({ ...info, ...allMembers[i] });
                 return;
             }
         }
         setDisplayUser(info);
-    }, []);
+    }, [allMembers, cargoIDs, companyIDs, cityIDs]);
 
     return (
         <Card>
@@ -135,7 +144,11 @@ const Map = () => {
             {server && <Box sx={{p:2}}>
                 <TileMap key={`${server.id}:${server.promods}`} tilesUrl={`https://map.charlws.com/${server.game.toLowerCase()}/${server.promods ? 'promods' : 'base'}/tiles`}
                     title={<>{server.game} / {server.name}<br/>{!server.online || !server.mapid ? tr("live_data_feed_no_data") :
-                        <span style={{cursor:'pointer'}} onClick={handleToggleVtcOnly}>{orangeOnly ? tr("showing_vtc_drivers_only") : tr("showing_all_players")}&nbsp;{tr("click_to_toggle")}</span>}</>}
+                        <><span style={{cursor:'pointer'}} onClick={handleToggleVtcOnly}>{orangeOnly ? tr("showing_vtc_drivers_only") : tr("showing_all_players")}&nbsp;{tr("click_to_toggle")}</span>
+                        <br/><span style={{fontSize:'0.75rem'}}>
+                            {Number.isInteger(server.players) && <>{tr(serversStale ? "map_server_players_stale" : "map_server_players", {count:server.players})}&nbsp;·&nbsp;</>}
+                            {feedStatus === 'error' ? tr("map_feed_error") : feedStatus === 'loading' ? tr("map_feed_loading") : tr("map_feed_players", {count:points.length})}
+                        </span></>}</>}
                     points={points} onBoundaryChange={setBoundary} onPointClick={handlePointClick} showOrangeOnly={orangeOnly}/>
             </Box>}
             <Dialog open={displayUser.MpId !== undefined} onClose={() => setDisplayUser({})}>
