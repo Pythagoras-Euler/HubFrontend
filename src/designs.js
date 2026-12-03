@@ -1,3 +1,5 @@
+import { applyFleetTheme } from "./fleet-theme.js";
+
 export function darkenColor(hex, factor = 0.2, use_custom_theme) {
     if (hex === null) return null;
     if (factor === 0) return hex;
@@ -331,7 +333,7 @@ export function getDesignTokens({ vtcBackground, customBackground, webConfig }, 
         },
     };
 
-    return {
+    const tokens = {
         typography: {
             fontFamily: "Open Sans, sans-serif",
         },
@@ -436,4 +438,5 @@ export function getDesignTokens({ vtcBackground, customBackground, webConfig }, 
                   }),
         },
     };
+    return customMode === "dark" || customMode === "light" ? applyFleetTheme(tokens) : tokens;
 }

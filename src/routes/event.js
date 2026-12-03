@@ -11,6 +11,7 @@ import { LocalParkingRounded, TimeToLeaveRounded, FlightTakeoffRounded, FlightLa
 import Portal from "@mui/material/Portal";
 
 import FullCalendar from "@fullcalendar/react";
+import zhCnLocale from "@fullcalendar/core/locales/zh-cn";
 import dayGridPlugin from "@fullcalendar/daygrid";
 
 import DateTimeField from "../components/datetime";
@@ -50,15 +51,15 @@ const LOCALE_FIRST_DAY = {
 function getFirstDay(language) {
     if (new Intl.Locale(language).getWeekInfo) return new Intl.Locale(language).getWeekInfo().firstDay;
     else {
-        const fullLocale = navigator.language;
-        const language = fullLocale.split("-")[0];
+        const fullLocale = language;
+        const baseLanguage = fullLocale.split("-")[0];
 
         if (LOCALE_FIRST_DAY[fullLocale] !== undefined) {
             return LOCALE_FIRST_DAY[fullLocale];
         }
 
-        if (LOCALE_FIRST_DAY[language] !== undefined) {
-            return LOCALE_FIRST_DAY[language];
+        if (LOCALE_FIRST_DAY[baseLanguage] !== undefined) {
+            return LOCALE_FIRST_DAY[baseLanguage];
         }
     }
 }
@@ -310,7 +311,7 @@ const EventCard = ({ event, eventid, imageUrl, title, creator, description, link
 };
 
 const EventsMemo = memo(({ upcomingEvents, setUpcomingEvents, calendarEvents, setCalendarEvents, allEvents, setAllEvents, openEventDetails, setOpenEventDetals, modalEvent, setModalEvent, setSnackbarContent, setSnackbarSeverity, onEdit, onDelete, onUpdateAttendees, doReload }) => {
-    const { t: tr } = useTranslation();
+    const { t: tr, i18n } = useTranslation();
     const { eventid: paramEventID } = useParams();
     const navigate = useNavigate();
     const { apiPath, curUID, curUser, userSettings } = useContext(AppContext);
@@ -604,7 +605,7 @@ const EventsMemo = memo(({ upcomingEvents, setUpcomingEvents, calendarEvents, se
     return (
         <>
             <Card sx={{ padding: "20px" }}>
-                <FullCalendar key={doReload} plugins={[dayGridPlugin]} initialView="dayGridMonth" events={calendarEvents} contentHeight="auto" eventClick={handleEventClick} datesSet={handleDateSet} locale={userSettings.language} firstDay={getFirstDay(userSettings.language)} />
+                <FullCalendar key={doReload} plugins={[dayGridPlugin]} initialView="dayGridMonth" events={calendarEvents} contentHeight="auto" eventClick={handleEventClick} datesSet={handleDateSet} locale={(i18n.resolvedLanguage || i18n.language || "en").startsWith("zh") ? zhCnLocale : (i18n.resolvedLanguage || i18n.language || "en")} firstDay={getFirstDay(i18n.resolvedLanguage || i18n.language || "en")} />
                 {curMonthCount !== -1 && attendedCount !== -1 && (
                     <Box sx={{ textAlign: "right" }}>
                         <Typography variant="body2">

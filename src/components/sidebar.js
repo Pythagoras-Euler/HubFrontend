@@ -1,7 +1,7 @@
 import { useState, useEffect, useContext, useCallback, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate } from "react-router-dom";
-import { isDispatchStyle } from "../dispatch-style";
+import { usesCompactLayout } from "../ui-styles";
 import { AppContext } from "../context";
 
 import { Box, Divider, Drawer, List, ListItem, ListItemButton, ListItemIcon, ListItemText, Typography } from "@mui/material";
@@ -194,7 +194,7 @@ const SideBar = props => {
     <SimpleBar key="sidebar-simplebar" style={{ maxHeight: `100vh`, height: `100vh` }}>
       <List key="0" sx={{ paddingTop: 0 }}>
         <ListItem key={`navbtn-banner`} disablePadding>
-          {isDispatchStyle(webConfig) ? (
+          {usesCompactLayout(webConfig) ? (
             <Box component={Link} to="/overview" sx={{ display: "flex", alignItems: "center", gap: 1.25, px: 2, py: 1.5, minHeight: 58, minWidth: 0 }}>
               {vtcLogo && <Box component="img" src={vtcLogo} alt="" sx={{ width: 34, height: 34, objectFit: "contain" }} />}
               <Typography noWrap sx={{ fontWeight: 800 }}>{webConfig.name}</Typography>
@@ -202,6 +202,16 @@ const SideBar = props => {
           ) : <img className="sidebar-banner" src={vtcBanner} alt="" style={{ margin: 0, width: "100%" }} />}
         </ListItem>
       </List>
+      {!window.isElectron && (
+        <List sx={{ margin: "0px 10px 0 10px" }}>
+          <ListItem disablePadding>
+            <ListItemButton component="a" href="/fleet/">
+              <ListItemIcon sx={{ minWidth: "40px" }}><HomeRounded /></ListItemIcon>
+              <ListItemText primary={tr("fleet_homepage", { defaultValue: "Fleet homepage" })} />
+            </ListItemButton>
+          </ListItem>
+        </List>
+      )}
       {menu.map((subMenu, subIndex) => (
         <div key={`navlist-${subMenu}-${subIndex}`}>
           <List sx={{ margin: "0px 10px 0 10px" }}>

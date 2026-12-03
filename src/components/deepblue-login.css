@@ -1,0 +1,67 @@
+.hub-deepblue-login {
+    position: fixed;
+    inset: 0;
+    overflow: auto;
+    display: flex;
+    padding: 32px;
+    background: radial-gradient(1100px 700px at 12% -10%, #0e428c61, transparent 62%), radial-gradient(900px 600px at 96% 108%, #0e428c38, transparent 60%), #0b1423;
+    color: #e8eff8;
+    color-scheme: dark;
+}
+.hub-deepblue-login .deepblue-login-card {
+    display: flex;
+    flex: 0 0 auto;
+    width: min(1120px, 100%);
+    margin: auto;
+    min-height: 650px;
+    border: 1px solid #ffffff0d;
+    border-radius: 20px;
+    overflow: hidden;
+    background: #101a2b;
+    box-shadow: 0 42px 90px #00000070, 0 0 0 5px #0e428c12;
+}
+.hub-deepblue-login .deepblue-login-pane { position: relative; flex: 0 0 49%; padding: 36px 42px 28px; background: linear-gradient(180deg, #ffffff06, transparent 42%), linear-gradient(180deg, #15243a, #0f1a2b); }
+.hub-deepblue-login .deepblue-login-brand { display: flex; gap: 12px; align-items: center; }
+.hub-deepblue-login .deepblue-login-mark { display: flex; align-items: center; justify-content: center; flex: 0 0 44px; height: 44px; padding: 5px; border-radius: 10px; background: #ffffff; color: #0e428c; font-weight: 800; }
+.hub-deepblue-login .deepblue-login-mark img { width: 100%; height: 100%; object-fit: contain; }
+.hub-deepblue-login .deepblue-brand-name { font-family: "Orbitron", "Open Sans", sans-serif; font-size: .75rem; font-weight: 700; letter-spacing: .09em; overflow-wrap: anywhere; color: #d7e3f4; }
+.hub-deepblue-login .deepblue-brand-sub { font-size: .75rem; color: #a1b2cc; margin-top: 3px; }
+.hub-deepblue-login .deepblue-login-language { margin-left: auto; flex-shrink: 0; min-width: 40px; padding: 3px 7px; color: #dceaff; background: #09111e8c; border-color: #ffffff20; }
+.hub-deepblue-login .deepblue-login-close { position: absolute; right: 7px; top: 7px; color: #a1b2cc; }
+.hub-deepblue-login .deepblue-login-title { margin-top: 30px; font-size: 1.8rem; font-weight: 750; color: #f1f6fd; letter-spacing: .03em; line-height: 1.35; }
+.hub-deepblue-login .deepblue-login-lede { margin-top: 8px; font-size: .875rem; line-height: 1.7; color: #a1b2cc; }
+.hub-deepblue-login .deepblue-login-socials { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 25px; }
+.hub-deepblue-login .deepblue-login-socials .MuiButton-root { min-height: 46px; padding: 9px 6px; color: #dce8f7; border: 1px solid #ffffff14; background: #1b2940; font-size: .875rem; border-radius: 8px; }
+.hub-deepblue-login .deepblue-login-socials .MuiButton-root:hover { background: #253a59; border-color: #4a89e280; }
+.hub-deepblue-login .deepblue-login-socials .MuiButton-startIcon { font-size: 21px; }
+.hub-deepblue-login .deepblue-login-divider { margin-top: 23px; margin-bottom: 6px; border-color: #ffffff14; font-size: .8125rem; color: #a1b2cc; }
+.hub-deepblue-login .MuiOutlinedInput-root { background: #0c1728; color: #e1ebf8; border-radius: 8px; }
+.hub-deepblue-login .MuiOutlinedInput-notchedOutline { border-color: #2c4c78; }
+.hub-deepblue-login .MuiInputLabel-root { color: #a7bfdf; }
+.hub-deepblue-login .MuiInputLabel-root.Mui-focused { color: #a8ccff; }
+.hub-deepblue-login .MuiIconButton-root { color: #b6cbea; }
+.hub-deepblue-login form > .MuiTextField-root { margin-bottom: 7px; }
+.hub-deepblue-login .MuiButton-text { color: #99c2fb; background: transparent; border-color: transparent; }
+.hub-deepblue-login .deepblue-login-submit { margin-top: 14px; min-height: 48px; border-radius: 8px; color: #ffffff; border-color: #286fd1; background: linear-gradient(180deg, #1a63cf, #0e428c); font-weight: 700; box-shadow: 0 8px 22px #0e428c30; }
+.hub-deepblue-login .deepblue-login-submit:hover { background: linear-gradient(180deg, #2876e4, #1553aa); }
+.hub-deepblue-login .MuiButton-root.Mui-disabled { color: #8393aa; background: #203048; border-color: #ffffff0f; }
+.hub-deepblue-login .deepblue-login-register { display: flex; gap: 2px; justify-content: center; align-items: center; flex-wrap: wrap; margin-top: 10px; color: #a1b2cc; }
+.hub-deepblue-login .deepblue-login-hero { position: relative; flex: 1; min-width: 0; background: #16283f; }
+.hub-deepblue-login .deepblue-login-hero > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 60% center; }
+.hub-deepblue-login .deepblue-login-hero::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, #101b2e80, transparent 38%), linear-gradient(0deg, #0b1423bb, transparent 38%), #07132326; }
+.hub-deepblue-login .deepblue-login-hero-tag { position: absolute; z-index: 1; bottom: 24px; left: 24px; right: 20px; width: fit-content; max-width: calc(100% - 44px); padding: 8px 12px; border-radius: 6px; background: #080e186b; font-family: "Orbitron", "Open Sans", sans-serif; font-size: .75rem; letter-spacing: .12em; color: #d6e6fa; overflow-wrap: anywhere; }
+@media (max-width: 940px) {
+    .hub-deepblue-login { padding: 24px; }
+    .hub-deepblue-login .deepblue-login-card { max-width: 530px; min-height: 0; }
+    .hub-deepblue-login .deepblue-login-pane { flex: 1 1 auto; padding: 34px 30px 26px; }
+    .hub-deepblue-login .deepblue-login-hero { display: none; }
+}
+@media (max-width: 420px) {
+    .hub-deepblue-login { padding: 14px; }
+    .hub-deepblue-login .deepblue-login-pane { padding: 30px 20px 22px; }
+    .hub-deepblue-login .deepblue-login-brand { gap: 8px; }
+    .hub-deepblue-login .deepblue-login-title { font-size: 1.55rem; }
+    .hub-deepblue-login .deepblue-brand-name { font-size: .6875rem; }
+    .hub-deepblue-login .deepblue-login-socials { gap: 8px; }
+    .hub-deepblue-login .deepblue-login-socials .MuiButton-root { font-size: .8125rem; }
+}

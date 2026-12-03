@@ -8,9 +8,12 @@ import StatCard from "./statcard";
 import { profileChartWindow, profileChartSeries } from "./profile-chart-data";
 import ChartRange from "./chart-range";
 import { dispatchIconStyle } from "../dispatch-style";
+import { isDeepBlueStyle } from "../ui-styles";
+import { deepBlueBadgeStyle, deepBlueNumberStyle } from "../deepblue-style";
 
 export default function ProfileCharts({ userid, extended = false, showLifetime = true, compact = false, days: selectedDays, onDaysChange, windowOverride }) {
-    const { apiPath, userSettings } = useContext(AppContext);
+    const { apiPath, userSettings, webConfig } = useContext(AppContext);
+    const deepblue = isDeepBlueStyle(webConfig);
     const { t: tr } = useTranslation();
     const [localDays, setLocalDays] = useState(30);
     const days = selectedDays === undefined ? localDays : selectedDays;
@@ -47,11 +50,11 @@ export default function ProfileCharts({ userid, extended = false, showLifetime =
                     <CardContent sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 1 }}>
                         <Box sx={{ minWidth: 0 }}>
                             <Typography variant="body2" color="text.secondary">{tr(label)}</Typography>
-                            <Typography component="p" sx={{ fontSize: "1.45rem", fontWeight: 700, overflowWrap: "anywhere", fontVariantNumeric: "tabular-nums" }}>
+                            <Typography component="p" sx={{ fontSize: "1.45rem", fontWeight: 700, overflowWrap: "anywhere", fontVariantNumeric: "tabular-nums", ...(deepblue ? deepBlueNumberStyle : {}) }}>
                                 {format(series[key].reduce((sum, value) => sum + (value ?? 0), 0))}
                             </Typography>
                         </Box>
-                        <Box sx={{ display: "grid", placeItems: "center", p: 1, borderRadius: 2, ...dispatchIconStyle }}>{icon}</Box>
+                        <Box sx={{ display: "grid", placeItems: "center", p: 1, borderRadius: 2, ...(deepblue ? deepBlueBadgeStyle : dispatchIconStyle) }}>{icon}</Box>
                     </CardContent>
                 </Card>
             </Grid>)}

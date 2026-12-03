@@ -13,12 +13,26 @@ import MarkdownRenderer from "../components/markdown";
 import TimeDelta from "../components/timedelta";
 import { makeRequests, makeRequestsWithAuth, checkUserPerm, customAxios as axios, checkPerm, getAuthToken } from "../functions";
 
-const AnnouncementCard = ({ announcement, onEdit, onDelete }) => {
+import { TITLE_LIMIT, CONTENT_LIMIT, characterCount, validateAnnouncement, announcementError } from "./announcement-editor";
+
+const announcementLanguage = value => String(value || "en").toLowerCase().startsWith("zh") ? "zh" : "en";
+const languageLabel = value => value === "zh" ? "中文" : "English";
+
+const AnnouncementCard = ({ announcement: source, onEdit, onDelete }) => {
     const { t: tr } = useTranslation();
-    const { curUID, curUserPerm } = useContext(AppContext);
+    const { curUID, curUserPerm, userSettings, curUser } = useContext(AppContext);
+    const { i18n } = useTranslation();
+    const preferred = announcementLanguage(i18n?.resolvedLanguage || i18n?.language || userSettings?.language || curUser?.language);
+    const [selectedLanguage, setSelectedLanguage] = useState(null);
+    useEffect(() => setSelectedLanguage(null), [preferred, source.announcementid]);
+    const activeLanguage = selectedLanguage || preferred;
+    const version = source.translations?.[activeLanguage] || source.original || source;
+    const announcement = { ...source, ...version };
+    const imageMatch = announcement.content?.match(/^\[Image src="(.+)" loc="(.+)"\]/);
+    announcement.display = imageMatch ? "with-image-" + imageMatch[2] : (source.display?.startsWith("with-image-") ? "full-width" : source.display || "full-width");
+    announcement.image = imageMatch?.[1];
 
     const ICONS = { 0: <InfoRounded />, 1: <EventNoteRounded />, 2: <WarningRounded />, 3: <ErrorOutlineRounded />, 4: <CheckCircleOutlineRounded /> };
-    const icon = ICONS[announcement.type.id];
 
     const showControls = onEdit !== undefined && curUID !== null && checkUserPerm(curUserPerm, ["administrator", "manage_announcements"]);
 
@@ -47,17 +61,23 @@ const AnnouncementCard = ({ announcement, onEdit, onDelete }) => {
     }, []);
 
     const handleEdit = useCallback(() => {
-        onEdit(announcement);
-    }, [announcement, onEdit]);
+        onEdit(source);
+    }, [source, onEdit]);
 
     const handleDelete = useCallback(() => {
         onDelete(announcement, isShiftPressed);
     }, [announcement, isShiftPressed, onDelete]);
 
-    if (announcement.title === undefined) {
+    if (!announcement || announcement.title === undefined) {
         return <></>;
     }
 
+    const languageToolbar = <Box sx={{ display: "flex", gap: 1, flexWrap: "wrap", mb: 1 }}>
+        {(source.available_languages || []).map(lang => <Button key={lang} size="small" variant={(source.translations?.[activeLanguage] ? activeLanguage : source.language) === lang ? "contained" : "outlined"} onClick={() => setSelectedLanguage(lang)}>{languageLabel(lang)}</Button>)}
+        {source.language && preferred !== source.language && !source.translations?.[preferred] && <Typography variant="caption">{tr("announcement_translation_unavailable")}</Typography>}
+        {showControls && <Button size="small" onClick={() => onEdit(source, true)}>{tr(Object.keys(source.translations || {}).length ? "announcement_edit_translation" : "announcement_add_translation")}</Button>}
+    </Box>;
+    const icon = ICONS[announcement.type?.id];
     const loc = announcement.display.replace("with-image-", "");
     let content = announcement.content.replace(`[Image src="${announcement.image}" loc="${loc}"]`, "").trimStart();
 
@@ -73,6 +93,7 @@ const AnnouncementCard = ({ announcement, onEdit, onDelete }) => {
                 }}>
                 <Card>
                     <CardContent>
+                        {languageToolbar}
                         <div style={{ marginBottom: "10px", display: "flex", alignItems: "center" }}>
                             <Typography variant="h5" sx={{ flexGrow: 1 }}>
                                 <div style={{ display: "flex", alignItems: "center" }}>
@@ -114,6 +135,7 @@ const AnnouncementCard = ({ announcement, onEdit, onDelete }) => {
                 }}>
                 <Card>
                     <CardContent>
+                        {languageToolbar}
                         <div style={{ marginBottom: "10px", display: "flex", alignItems: "center" }}>
                             <Typography variant="h5" sx={{ flexGrow: 1 }}>
                                 <div style={{ display: "flex", alignItems: "center" }}>
@@ -173,7 +195,8 @@ const AnnouncementCard = ({ announcement, onEdit, onDelete }) => {
                         }}>
                         <Card style={{ display: "flex", flexDirection: "column" }}>
                             <CardContent>
-                                <div style={{ marginBottom: "10px", display: "flex", alignItems: "center" }}>
+                                {languageToolbar}
+                        <div style={{ marginBottom: "10px", display: "flex", alignItems: "center" }}>
                                     <Typography variant="h5" sx={{ flexGrow: 1 }}>
                                         <div style={{ display: "flex", alignItems: "center" }}>
                                             {icon}&nbsp;&nbsp;{announcement.title}
@@ -225,7 +248,8 @@ const AnnouncementCard = ({ announcement, onEdit, onDelete }) => {
                         }}>
                         <Card style={{ display: "flex", flexDirection: "column" }}>
                             <CardContent>
-                                <div style={{ marginBottom: "10px", display: "flex", alignItems: "center" }}>
+                                {languageToolbar}
+                        <div style={{ marginBottom: "10px", display: "flex", alignItems: "center" }}>
                                     <Typography variant="h5" sx={{ flexGrow: 1 }}>
                                         <div style={{ display: "flex", alignItems: "center" }}>
                                             {icon}&nbsp;&nbsp;{announcement.title}
@@ -337,7 +361,7 @@ const AnnouncementManagers = memo(() => {
 
 const Announcement = () => {
     const { t: tr } = useTranslation();
-    const { apiPath, curUID, curUser, curUserPerm, announcementTypes, loadAnnouncementTypes } = useContext(AppContext);
+    const { apiPath, curUID, curUser, curUserPerm, announcementTypes, loadAnnouncementTypes, userSettings } = useContext(AppContext);
     const { cache, setCache } = useContext(CacheContext);
 
     const [announcements, setAnnouncemnts] = useState(cache.announcement.announcements);
@@ -372,6 +396,13 @@ const Announcement = () => {
     const [toDelete, setToDelete] = useState(null);
     const [dialogManagers, setDialogManagers] = useState(false);
 
+    const { i18n } = useTranslation();
+    const preferredLanguage = announcementLanguage(userSettings?.language || curUser?.language || i18n?.resolvedLanguage);
+    const [language, setLanguage] = useState(preferredLanguage);
+    const [languageAssigned, setLanguageAssigned] = useState(false);
+    const [translations, setTranslations] = useState({});
+    const [translationLanguage, setTranslationLanguage] = useState("");
+    const [showTranslation, setShowTranslation] = useState(false);
     const [editId, setEditId] = useState(null);
     const [title, setTitle] = useState("");
     const [content, setContent] = useState("");
@@ -381,13 +412,18 @@ const Announcement = () => {
     const [isPinned, setIsPinned] = useState(false);
 
     const clearModal = useCallback(() => {
+        setLanguage(preferredLanguage);
+        setLanguageAssigned(false);
+        setTranslations({});
+        setTranslationLanguage("");
+        setShowTranslation(false);
         setTitle("");
         setContent("");
         setAnnouncementType(0);
         setIsPrivate(false);
         setOrderId(0);
         setIsPinned(false);
-    }, []);
+    }, [preferredLanguage]);
 
     const doLoad = useCallback(async () => {
         window.loading += 1;
@@ -438,54 +474,63 @@ const Announcement = () => {
     const handleSubmit = useCallback(
         async e => {
             e.preventDefault();
+            const validation = validateAnnouncement(title, content, language, translations, announcementType, orderId);
+            if (validation) {
+                setSnackbarContent(tr(validation.key, validation.variables));
+                setSnackbarSeverity("error");
+                return;
+            }
             setSubmitLoading(true);
-            if (editId === null) {
-                let resp = await axios({ url: `${apiPath}/announcements`, method: "POST", headers: { Authorization: `Bearer ${getAuthToken()}` }, data: { title: title, content: content, type: parseInt(announcementType), is_private: isPrivate, orderid: parseInt(orderId), is_pinned: isPinned } });
-                if (resp.status === 200) {
-                    doLoad();
-                    setSnackbarContent(tr("announcement_posted"));
-                    setSnackbarSeverity("success");
-                    clearModal();
-                    setDialogOpen(false);
-                } else {
-                    setSnackbarContent(resp.data.error);
-                    setSnackbarSeverity("error");
-                }
-            } else {
-                let resp = await axios({ url: `${apiPath}/announcements/${editId}`, method: "PATCH", headers: { Authorization: `Bearer ${getAuthToken()}` }, data: { title: title, content: content, type: parseInt(announcementType), is_private: isPrivate, orderid: parseInt(orderId), is_pinned: isPinned } });
-                if (resp.status === 204) {
-                    doLoad();
-                    setSnackbarContent(tr("announcement_updated"));
+            try {
+                const resp = await axios({
+                    url: editId === null ? `${apiPath}/announcements` : `${apiPath}/announcements/${editId}`,
+                    method: editId === null ? "POST" : "PATCH",
+                    headers: { Authorization: `Bearer ${getAuthToken()}` },
+                    data: { language, translations, title, content, type: Number(announcementType), is_private: isPrivate, orderid: Number(orderId), is_pinned: isPinned },
+                });
+                if (resp.status === (editId === null ? 200 : 204)) {
+                    doLoad().catch(() => {
+                        setSnackbarContent(tr("announcement_refresh_failed"));
+                        setSnackbarSeverity("warning");
+                    });
+                    setSnackbarContent(tr(editId === null ? "announcement_posted" : "announcement_updated"));
                     setSnackbarSeverity("success");
                     clearModal();
                     setDialogOpen(false);
                     setEditId(null);
                 } else {
-                    setSnackbarContent(resp.data.error);
+                    setSnackbarContent(announcementError(resp, tr));
                     setSnackbarSeverity("error");
                 }
+            } catch (error) {
+                setSnackbarContent(announcementError(error.response || error, tr));
+                setSnackbarSeverity("error");
+            } finally {
+                setSubmitLoading(false);
             }
-            setSubmitLoading(false);
         },
-        [apiPath, announcementType, title, content, editId, isPinned, isPrivate, orderId]
+        [apiPath, announcementType, title, content, editId, isPinned, isPrivate, orderId, language, translations, doLoad, clearModal, tr]
     );
 
     const createAnnouncement = useCallback(() => {
-        if (editId !== null) {
-            setEditId(null);
-            clearModal();
-        }
+        setEditId(null);
+        clearModal();
         setDialogTitle(tr("create_announcement"));
         setDialogButton(tr("create"));
         setDialogOpen(true);
     }, [editId, clearModal]);
 
     const editAnnouncement = useCallback(
-        announcement => {
+        (announcement, translate = false) => {
             clearModal();
+            setLanguage(announcement.language || preferredLanguage);
+            setLanguageAssigned(Boolean(announcement.language));
+            setTranslations(announcement.translations || {});
+            setShowTranslation(translate);
+            setTranslationLanguage(Object.keys(announcement.translations || {})[0] || "");
 
-            setTitle(announcement.title);
-            setContent(announcement.content);
+            setTitle(announcement.original?.title ?? announcement.title);
+            setContent(announcement.original?.content ?? announcement.content);
             setAnnouncementType(announcement.type.id);
             setIsPrivate(announcement.is_private);
             setOrderId(announcement.orderid);
@@ -497,7 +542,7 @@ const Announcement = () => {
             setDialogButton(tr("edit"));
             setDialogOpen(true);
         },
-        [clearModal]
+        [clearModal, preferredLanguage]
     );
 
     const deleteAnnouncement = useCallback(
@@ -521,7 +566,7 @@ const Announcement = () => {
                 setToDelete(announcement);
             }
         },
-        [apiPath]
+        [apiPath, doLoad, tr]
     );
 
     useEffect(() => {
@@ -534,7 +579,7 @@ const Announcement = () => {
                 <>
                     <AnnouncementGrid announcements={announcements} lastUpdate={lastUpdate} onEdit={editAnnouncement} onDelete={deleteAnnouncement} />
                     {announcements.length !== 0 && <Pagination count={totalPages} onChange={handlePagination} sx={{ display: "flex", justifyContent: "flex-end", marginTop: "10px", marginRight: "10px" }} />}
-                    <Dialog open={dialogOpen} onClose={() => setDialogOpen(false)}>
+                    <Dialog open={dialogOpen} onClose={() => setDialogOpen(false)} fullWidth maxWidth={showTranslation ? "lg" : "sm"}>
                         <DialogTitle>
                             {dialogTitle}
                             <IconButton style={{ position: "absolute", right: "10px", top: "10px" }} onClick={() => setDialogOpen(false)}>
@@ -545,9 +590,21 @@ const Announcement = () => {
                             <form onSubmit={handleSubmit} style={{ marginTop: "5px" }}>
                                 <Grid container spacing={2}>
                                     <Grid size={12}>
+                                        <TextField select fullWidth label={tr("announcement_language")} value={language} disabled={languageAssigned || Object.keys(translations).length > 0} onChange={e => setLanguage(e.target.value)}>
+                                            <MenuItem value="zh">中文</MenuItem><MenuItem value="en">English</MenuItem>
+                                        </TextField>
+                                        <Button onClick={() => setShowTranslation(true)} sx={{ mt: 1 }}>{tr(Object.keys(translations).length ? "announcement_edit_translation" : "announcement_add_translation")}</Button>
+                                    </Grid>
+                                    <Grid size={{ xs: 12, md: showTranslation ? 6 : 12 }}>
+                                        <Typography sx={{ mb: 1 }}>{languageLabel(language)}</Typography>
+                                        <Grid container spacing={2}>
+                                    <Grid size={12}>
                                         <TextField
                                             label={tr("title")}
                                             value={title}
+                                            error={characterCount(title) > TITLE_LIMIT}
+                                            helperText={tr("announcement_character_count", { count: characterCount(title), limit: TITLE_LIMIT })}
+                                            slotProps={{ formHelperText: { sx: { textAlign: "right", mr: 0 } } }}
                                             onChange={e => setTitle(e.target.value)}
                                             fullWidth
                                             InputProps={{
@@ -571,8 +628,24 @@ const Announcement = () => {
                                         />
                                     </Grid>
                                     <Grid size={12}>
-                                        <TextField label={tr("content_markdown")} multiline value={content} onChange={e => setContent(e.target.value)} fullWidth minRows={4} />
+                                        <TextField label={tr("content_markdown")} error={characterCount(content) > CONTENT_LIMIT} helperText={tr("announcement_character_count", { count: characterCount(content), limit: CONTENT_LIMIT })} slotProps={{ formHelperText: { sx: { textAlign: "right", mr: 0 } } }} multiline value={content} onChange={e => setContent(e.target.value)} fullWidth minRows={4} />
                                     </Grid>
+                                        </Grid>
+                                    </Grid>
+                                    {showTranslation && <Grid size={{ xs: 12, md: 6 }}>
+                                        <TextField select fullWidth label={tr("announcement_translation_language")} value={translationLanguage} onChange={e => {
+                                            const lang = e.target.value;
+                                            setTranslationLanguage(lang);
+                                            setTranslations(previous => ({ ...previous, [lang]: previous[lang] || { title: "", content: "" } }));
+                                        }} sx={{ mb: 2 }}>
+                                            <MenuItem value="" disabled>{tr("announcement_choose_language")}</MenuItem>
+                                            {["zh", "en"].filter(lang => lang !== language).map(lang => <MenuItem key={lang} value={lang}>{languageLabel(lang)}</MenuItem>)}
+                                        </TextField>
+                                        {translationLanguage && <>
+                                            <TextField fullWidth label={tr("title")} error={characterCount(translations[translationLanguage]?.title) > TITLE_LIMIT} helperText={tr("announcement_character_count", { count: characterCount(translations[translationLanguage]?.title), limit: TITLE_LIMIT })} slotProps={{ formHelperText: { sx: { textAlign: "right", mr: 0 } } }} value={translations[translationLanguage]?.title || ""} onChange={e => setTranslations(previous => ({ ...previous, [translationLanguage]: { ...previous[translationLanguage], title: e.target.value } }))} sx={{ mb: 2 }} />
+                                            <TextField fullWidth multiline minRows={4} label={tr("content_markdown")} error={characterCount(translations[translationLanguage]?.content) > CONTENT_LIMIT} helperText={tr("announcement_character_count", { count: characterCount(translations[translationLanguage]?.content), limit: CONTENT_LIMIT })} slotProps={{ formHelperText: { sx: { textAlign: "right", mr: 0 } } }} value={translations[translationLanguage]?.content || ""} onChange={e => setTranslations(previous => ({ ...previous, [translationLanguage]: { ...previous[translationLanguage], content: e.target.value } }))} />
+                                        </>}
+                                    </Grid>}
                                     <Grid size={12}>
                                         <Grid container spacing={2}>
                                             <Grid size={6}>
@@ -587,7 +660,7 @@ const Announcement = () => {
                                             <Grid size={6}>
                                                 <FormControl component="fieldset">
                                                     <FormLabel component="legend">{tr("visibility")}</FormLabel>
-                                                    <RadioGroup value={isPrivate} row onChange={e => setIsPrivate(e.target.value)}>
+                                                    <RadioGroup value={isPrivate} row onChange={e => setIsPrivate(e.target.value === "true")}>
                                                         <FormControlLabel value={false} control={<Radio />} label={tr("public")} />
                                                         <FormControlLabel value={true} control={<Radio />} label={tr("private")} />
                                                     </RadioGroup>
@@ -618,7 +691,7 @@ const Announcement = () => {
                             <Grid container justifyContent="space-between" padding="10px">
                                 <Grid>
                                     <Box sx={{ display: "flex", gap: "10px" }}>
-                                        <Button variant="contained" onClick={clearModal}>
+                                        <Button variant="contained" onClick={() => { setTitle(""); setContent(""); }}>
                                             {tr("clear")}
                                         </Button>
                                     </Box>
@@ -644,7 +717,7 @@ const Announcement = () => {
                             <Typography variant="body2" sx={{ minWidth: "400px", marginBottom: "20px" }}>
                                 {tr("are_you_sure_you_want")}
                             </Typography>
-                            <AnnouncementCard announcement={toDelete !== null ? toDelete : {}} />
+                            {toDelete !== null && <AnnouncementCard announcement={toDelete} />}
                         </DialogContent>
                         <DialogActions>
                             <Grid container justifyContent="space-between" padding="10px">

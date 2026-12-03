@@ -7,7 +7,7 @@ import { Tooltip } from "@mui/material";
 import { getFormattedDate } from "../functions";
 
 const TimeDelta = ({ timestamp, lower = false, rough = false }) => {
-  const { t: tr } = useTranslation();
+  const { t: tr, i18n } = useTranslation();
   const { userSettings } = useContext(AppContext);
 
   const calculate = useCallback((timestamp, lower) => {
@@ -67,7 +67,7 @@ const TimeDelta = ({ timestamp, lower = false, rough = false }) => {
     if (rough) ret = ret.split(" at")[0];
     if (lower) return ret.toLowerCase();
     else return ret;
-  }, []);
+  }, [tr, userSettings.display_timezone]);
 
   const calculateInterval = useCallback(timestamp => {
     const currentTime = Date.now();
@@ -89,6 +89,7 @@ const TimeDelta = ({ timestamp, lower = false, rough = false }) => {
 
   useEffect(() => {
     let interval = null;
+    setTimeAgo(calculate(timestamp, lower));
 
     if (intervalDuration) {
       interval = setInterval(() => {
@@ -103,10 +104,10 @@ const TimeDelta = ({ timestamp, lower = false, rough = false }) => {
     }
 
     return () => clearInterval(interval);
-  }, [timestamp, intervalDuration]);
+  }, [timestamp, intervalDuration, calculate, lower]);
 
   const date = new Date(timestamp);
-  const day = date.toLocaleDateString(userSettings.language || "en", { weekday: "long" });
+  const day = date.toLocaleDateString(i18n.resolvedLanguage || i18n.language || "en", { weekday: "long" });
   return (
     <Tooltip placement="top" arrow title={<>{getFormattedDate(userSettings.display_timezone, date, false, true)}</>} PopperProps={{ modifiers: [{ name: "offset", options: { offset: [0, -10] } }] }}>
       {timeAgo}

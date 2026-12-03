@@ -1,9 +1,12 @@
-import { dispatchHeader, isDispatchStyle } from "../dispatch-style";
+import { dispatchHeader } from "../dispatch-style";
+import { isDeepBlueStyle, usesCompactLayout } from "../ui-styles";
+import { getDeepBlueHeader } from "../deepblue-style";
 import { isMemberID } from "../account-ids";
 import { useState, useEffect, useRef, useCallback, useContext } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate, useLocation } from "react-router-dom";
 import { AppContext, ThemeContext } from "../context";
+import { setPageLanguage } from "../i18n";
 
 import { AppBar, Box, Toolbar, Typography, Divider, MenuItem, ListItemIcon, Menu, Snackbar, Alert, LinearProgress, IconButton, Tooltip, Dialog, DialogActions, DialogContent, DialogTitle, Button, useTheme, useMediaQuery } from "@mui/material";
 import { AccountBoxRounded, SettingsRounded, LogoutRounded, MenuRounded, AltRouteRounded, Terminal, DarkModeRounded, LightModeRounded } from "@mui/icons-material";
@@ -26,6 +29,8 @@ const radioImages = { tfm: "https://truckersfm.s3.fr-par.scw.cloud/static/tfm-20
 
 const TopBar = props => {
   const { t: tr, i18n } = useTranslation();
+  const isChinese = (i18n.resolvedLanguage || i18n.language || "en").startsWith("zh");
+  const languageSwitchLabel = tr(isChinese ? "switch_page_to_en" : "switch_page_to_zh");
   const { webConfig, apiPath, allPerms, setUsers, curUID, setCurUID, users, curUser, setCurUser, curUserPerm, setCurUserPerm, curUserBanner, testRoleMode, setTestRoleMode, userSettings } = useContext(AppContext);
 
   const [loading, setLoading] = useState(false);
@@ -33,7 +38,8 @@ const TopBar = props => {
   const location = useLocation();
   const theme = useTheme();
   const { setThemeSettings } = useContext(ThemeContext);
-  const dispatch = isDispatchStyle(webConfig);
+  const dispatch = usesCompactLayout(webConfig);
+  const deepblue = isDeepBlueStyle(webConfig);
   const nextTheme = theme.palette.mode === "dark" ? "light" : "dark";
   const isSm = useMediaQuery(theme.breakpoints.down("sm"));
 
@@ -405,7 +411,7 @@ const TopBar = props => {
             ml: { sm: `${props.sidebarWidth}px` },
             position: "fixed",
             zIndex: "100",
-            ...(dispatch ? dispatchHeader : {}),
+            ...(deepblue ? getDeepBlueHeader() : dispatch ? dispatchHeader : {}),
           }}>
           <SimpleBar
             style={{
@@ -414,9 +420,9 @@ const TopBar = props => {
             }}>
             <Toolbar>
               <Box sx={{ display: "flex", flexGrow: 1, alignItems: "center" }}>
-                <Typography variant="body2">
+                <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
                   {isSm && (
-                    <IconButton
+                    <IconButton className={dispatch ? "hub-header-control" : undefined} color="inherit"
                       onClick={() => {
                         const toggleSidebar = new CustomEvent("toggleSidebar", {});
                         window.dispatchEvent(toggleSidebar);
@@ -424,7 +430,7 @@ const TopBar = props => {
                       <MenuRounded />
                     </IconButton>
                   )}
-                  {curUID !== null && <NotificationsPopover />}
+                  {curUID !== null && <NotificationsPopover className={dispatch ? "hub-header-control" : undefined} />}
                   {curUID === null && window.isElectron && localStorage.getItem("locked") !== "true" && (
                     <Tooltip placement="top" arrow title={tr("switch_drivers_hub")} PopperProps={{ modifiers: [{ name: "offset", options: { offset: [0, -10] } }] }}>
                       <IconButton
@@ -436,7 +442,7 @@ const TopBar = props => {
                       </IconButton>
                     </Tooltip>
                   )}
-                </Typography>
+                </Box>
                 {dispatch && <Typography component={Link} to="/overview" variant="subtitle2" noWrap sx={{ ml: 1, fontWeight: 700, display: { xs: "none", md: "block" } }}>
                   {webConfig.name}
                 </Typography>}
@@ -486,14 +492,22 @@ const TopBar = props => {
                   </div>
                 )}
               </Box>
-              <Button
-                aria-label={(i18n.resolvedLanguage || i18n.language).startsWith("zh") ? "切换为英文" : "Switch to Chinese"}
-                onClick={() => i18n.changeLanguage((i18n.resolvedLanguage || i18n.language).startsWith("zh") ? "en" : "zh")}
-                size="small" variant="outlined" sx={{ mr: 1, minWidth: 64, flexShrink: 0 }}>
-                {(i18n.resolvedLanguage || i18n.language).startsWith("zh") ? "EN" : "中文"}
-              </Button>
-              {!dispatch && <Tooltip title={tr(nextTheme === "dark" ? "switch_to_dark" : "switch_to_light")}>
+              <Tooltip arrow title={languageSwitchLabel}>
+                <Button
+                  className={dispatch ? "hub-header-control hub-language-button" : undefined}
+                  color={dispatch ? "inherit" : "primary"}
+                  aria-label={languageSwitchLabel}
+                  onClick={() => setPageLanguage(isChinese ? "en" : "zh")}
+                  size="small"
+                  variant="outlined"
+                  sx={{ mr: { xs: 1, sm: 2 }, minWidth: 64, flexShrink: 0, whiteSpace: "nowrap" }}>
+                  {isChinese ? "EN" : "中文"}
+                </Button>
+              </Tooltip>
+              <Tooltip title={tr(nextTheme === "dark" ? "switch_to_dark" : "switch_to_light")}>
                 <IconButton
+                  className={dispatch ? "hub-header-control" : undefined}
+                  color={dispatch ? "inherit" : "default"}
                   aria-label={tr(nextTheme === "dark" ? "switch_to_dark" : "switch_to_light")}
                   sx={{ mr: 1, flexShrink: 0 }}
                   onClick={() => setThemeSettings(previous => ({
@@ -509,7 +523,7 @@ const TopBar = props => {
                   }))}>
                   {nextTheme === "dark" ? <DarkModeRounded /> : <LightModeRounded />}
                 </IconButton>
-              </Tooltip>}
+              </Tooltip>
               <div className="user-profile" onClick={handleProfileMenuOpen}>
                 <div className="user-info">
                   <div className="user-name">{curUserBanner.name}</div>
