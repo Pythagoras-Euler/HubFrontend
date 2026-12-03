@@ -1,4 +1,6 @@
-import { dispatchHeader, isDispatchStyle } from "../dispatch-style";
+import { dispatchHeader } from "../dispatch-style";
+import { isDeepBlueStyle, usesCompactLayout } from "../ui-styles";
+import { getDeepBlueHeader } from "../deepblue-style";
 import { isMemberID } from "../account-ids";
 import { useState, useEffect, useRef, useCallback, useContext } from "react";
 import { useTranslation } from "react-i18next";
@@ -36,7 +38,8 @@ const TopBar = props => {
   const location = useLocation();
   const theme = useTheme();
   const { setThemeSettings } = useContext(ThemeContext);
-  const dispatch = isDispatchStyle(webConfig);
+  const dispatch = usesCompactLayout(webConfig);
+  const deepblue = isDeepBlueStyle(webConfig);
   const nextTheme = theme.palette.mode === "dark" ? "light" : "dark";
   const isSm = useMediaQuery(theme.breakpoints.down("sm"));
 
@@ -408,7 +411,7 @@ const TopBar = props => {
             ml: { sm: `${props.sidebarWidth}px` },
             position: "fixed",
             zIndex: "100",
-            ...(dispatch ? dispatchHeader : {}),
+            ...(deepblue ? getDeepBlueHeader() : dispatch ? dispatchHeader : {}),
           }}>
           <SimpleBar
             style={{

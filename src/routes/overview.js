@@ -9,7 +9,7 @@ import { PermContactCalendarRounded, LocalShippingRounded, RouteRounded, EuroRou
 import SimpleBar from "simplebar-react";
 
 import TimeDelta from "../components/timedelta";
-import { isDispatchStyle } from "../dispatch-style";
+import { usesCompactLayout } from "../ui-styles";
 import DispatchOverview from "../components/dispatch-overview";
 import ProfileCharts from "../components/profile-charts";
 import UserCard from "../components/usercard";
@@ -21,7 +21,7 @@ import { TSep, ConvertUnit, makeRequestsAuto, getTodayUTC, getMonthUTC } from ".
 const Overview = () => {
     const { t: tr } = useTranslation();
     const { apiPath, setUsers, curUID, userSettings, webConfig } = useContext(AppContext);
-    const dispatch = isDispatchStyle(webConfig);
+    const dispatch = usesCompactLayout(webConfig);
     const { cache, setCache } = useContext(CacheContext);
 
     const { userid } = useParams(); // profile display handling

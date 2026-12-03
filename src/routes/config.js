@@ -1,3 +1,4 @@
+import UIStyleSelect from "../components/ui-style-select";
 import PasswordField from "../components/password-field";
 import TruckersHubTracker from "../components/truckershub-tracker";
 import TruckyRoleMappings from "../components/trucky-role-mappings";
@@ -6182,16 +6183,17 @@ const Configuration = () => {
                             />
                         </Grid>
                         <Grid size={{ xs: 12, md: 6 }}>
-                            <TextField
-                                select fullWidth size="small"
-                                label={tr("ui_style")}
-                                value={webConfig.ui_style === "dispatch" ? "dispatch" : "classic"}
-                                onChange={event => setWebConfig(current => ({ ...current, ui_style: event.target.value }))}
-                            >
-                                <MenuItem value="classic">{tr("ui_style_classic")}</MenuItem>
-                                <MenuItem value="dispatch">{tr("ui_style_dispatch")}</MenuItem>
-                            </TextField>
+                            <UIStyleSelect value={webConfig.ui_style} onChange={event => setWebConfig(current => ({ ...current, ui_style: event.target.value }))} />
                         </Grid>
+                        {webConfig.ui_style === "deepblue" && <Grid size={{ xs: 12, md: 6 }}>
+                            <TextField fullWidth size="small" type="url"
+                                label={tr("deepblue_login_hero_url")}
+                                helperText={tr("deepblue_login_hero_help")}
+                                placeholder="https://…/ets2-photo.jpg"
+                                value={webConfig.login_hero_url || ""}
+                                onChange={event => setWebConfig(current => ({ ...current, login_hero_url: event.target.value }))}
+                            />
+                        </Grid>}
                         <Grid
                             size={{
                                 xs: 12,

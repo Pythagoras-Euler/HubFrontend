@@ -58,7 +58,7 @@ import NotFound from "./routes/404";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faLink } from "@fortawesome/free-solid-svg-icons";
 
-import { isDispatchStyle } from "./dispatch-style";
+import { usesCompactLayout } from "./ui-styles";
 import { useHubTheme } from "./use-hub-theme";
 import "./App.css";
 
@@ -106,7 +106,7 @@ function App() {
     }, []);
 
     const theme = useHubTheme();
-    const dispatch = isDispatchStyle(webConfig);
+    const dispatch = usesCompactLayout(webConfig);
     const sidebarWidth = dispatch ? 218 : 260;
     const headerHeight = dispatch ? 58 : 80;
     const uTheme = useTheme();

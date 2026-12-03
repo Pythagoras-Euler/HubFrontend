@@ -1,4 +1,6 @@
 import PasswordField from "../../components/password-field";
+import DeepBlueLogin from "../../components/deepblue-login";
+import { isDeepBlueStyle } from "../../ui-styles";
 import { useState, useEffect, useCallback, useContext } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
@@ -25,6 +27,7 @@ const AuthLogin = () => {
     const { t: tr } = useTranslation();
     const { apiPath, apiConfig, webConfig } = useContext(AppContext);
     const { themeSettings } = useContext(ThemeContext);
+    const deepblue = isDeepBlueStyle(webConfig);
 
     const CONNECTION_NAME = { email: tr("email"), discord: "Discord", steam: "Steam", truckersmp: "TruckersMP" };
 
@@ -126,7 +129,7 @@ const AuthLogin = () => {
     return (
         <div
             style={{
-                backgroundImage: `url(${themeSettings.bg_image})`,
+                backgroundImage: deepblue ? undefined : `url(${themeSettings.bg_image})`,
                 backgroundPosition: "center",
                 backgroundSize: "cover",
                 backgroundRepeat: "no-repeat",
@@ -136,7 +139,11 @@ const AuthLogin = () => {
                 width: "100%",
                 height: "100%",
             }}>
-            <Card sx={{ width: { xs: "100%", sm: "80%", md: "80%", lg: "60%" }, maxHeight: "calc(100dvh - 24px)", overflowY: "auto", position: "absolute", top: "50%", left: "50%", transform: "translate(-50%, -50%)" }}>
+            {deepblue ? <DeepBlueLogin
+                email={email} password={password} setEmail={setEmail} setPassword={setPassword}
+                authDisabled={authDisabled} action={action} showPasswordHint={showPasswordHint}
+                onAction={nextAction => { if (!authDisabled && validateEP()) { setAction(nextAction); setModalCaptcha(true); } }}
+            /> : <Card sx={{ width: { xs: "100%", sm: "80%", md: "80%", lg: "60%" }, maxHeight: "calc(100dvh - 24px)", overflowY: "auto", position: "absolute", top: "50%", left: "50%", transform: "translate(-50%, -50%)" }}>
                 <CardContent sx={{ padding: { xs: "20px", sm: "30px", md: "40px", lg: "40px" }, mb: "20px" }}>
                     <Grid container spacing={2}>
                         <Grid
@@ -262,14 +269,14 @@ const AuthLogin = () => {
                         </Grid>
                     </Grid>
                 </CardContent>
-            </Card>
+            </Card>}
             <Dialog open={modalCaptcha} onClose={() => setModalCaptcha(false)}>
                 <DialogTitle>
                     <FontAwesomeIcon icon={faRobot} />
                     &nbsp;&nbsp;{tr("are_you_a_robot")}
                 </DialogTitle>
                 <DialogContent>
-                    {CAPTCHA_ENABLED && <HCaptcha theme={themeMode} sitekey={HCAPTCHA_SITEKEY} onVerify={handleCaptcha} />}
+                    {CAPTCHA_ENABLED && <HCaptcha theme={deepblue ? "dark" : themeMode} sitekey={HCAPTCHA_SITEKEY} onVerify={handleCaptcha} />}
                 </DialogContent>
             </Dialog>
             <Portal>
