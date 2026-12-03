@@ -1,3 +1,4 @@
+import EventSlots from "../components/event-slots";
 import { isMemberID } from "../account-ids";
 import SpeedDial from "../components/click-speed-dial";
 import { useState, useEffect, useCallback, useContext, memo } from "react";
@@ -302,6 +303,7 @@ const EventCard = ({ event, eventid, imageUrl, title, creator, description, link
                 <Typography variant="body2" sx={{ marginTop: "20px" }}>
                     <MarkdownRenderer>{description}</MarkdownRenderer>
                 </Typography>
+                {eventid && <EventSlots key={eventid} eventid={eventid} />}
             </CardContent>
         </Card>
     );
