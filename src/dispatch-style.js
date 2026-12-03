@@ -1,30 +1,38 @@
 export const isDispatchStyle = config => config?.ui_style === "dispatch";
 
-const accent = "#586b34";
 const brandBlue = "#0e428c";
-const sidebar = "#202823";
+const accent = brandBlue;
+export const dispatchIconStyle = { bgcolor: "#e8eff9", color: brandBlue };
+const sidebar = "#16283f";
 const surface = "#ffffff";
-const canvas = "#edf0e9";
+const canvas = "#eef3fa";
 
 export const dispatchTheme = {
-    shape: { borderRadius: 9 },
+    shape: { borderRadius: 0 },
     typography: {
         h5: { fontSize: "1.08rem", fontWeight: 700 },
         h6: { fontSize: "1rem", fontWeight: 600 },
     },
     palette: {
         background: { default: canvas, paper: surface },
-        text: { primary: "#222920", secondary: "#525d51" },
-        info: { main: accent },
-        success: { main: "#466934" },
+        text: { primary: "#1d2c40", secondary: "#52657d" },
+        info: { main: accent, light: "#93b9e8", dark: "#0a326c", contrastText: "#ffffff" },
+        success: { main: brandBlue, light: "#93b9e8", dark: "#0a326c", contrastText: "#ffffff" },
     },
     components: {
+        MuiPaper: { styleOverrides: { root: { borderRadius: 0 } } },
+        MuiButton: { styleOverrides: { root: { borderRadius: 0 } } },
+        MuiListItemButton: { styleOverrides: { root: { borderRadius: 0 } } },
+        MuiOutlinedInput: { styleOverrides: { root: { borderRadius: 0 } } },
+        MuiChip: { styleOverrides: { root: { borderRadius: 0 } } },
+        MuiTooltip: { styleOverrides: { tooltip: { borderRadius: 0 } } },
         MuiCard: {
             styleOverrides: {
                 root: {
+                    borderRadius: 0,
                     backgroundColor: surface,
-                    border: "1px solid #d8ded3",
-                    boxShadow: "0 2px 5px #2837250d",
+                    border: "1px solid #d3dfed",
+                    boxShadow: "0 2px 5px #1e3a5f0d",
                 },
             },
         },
@@ -34,18 +42,22 @@ export const dispatchTheme = {
             styleOverrides: {
                 paper: {
                     "&.hub-sidebar": {
-                        color: "#f1f4ef",
+                        color: "#eef4fc",
                         background: sidebar,
                         borderRight: 0,
-                        "& .MuiListItemIcon-root": { color: "#c6d2c3", minWidth: 32 },
+                        "& .MuiList-root": { marginLeft: 0, marginRight: 0 },
+                        "& .MuiListItemIcon-root": { color: "#bfd0e6", minWidth: 32 },
                         "& .MuiListItemButton-root": {
                             minHeight: 36,
-                            padding: "3px 10px",
-                            "&.Mui-selected, &.Mui-selected:hover": { backgroundColor: "#c6d594", color: "#202823" },
-                            "&.Mui-selected .MuiListItemIcon-root": { color: "#202823" },
-                            "&:hover": { backgroundColor: "#344037" },
+                            padding: "3px 20px",
+                            margin: 0,
+                            width: "100%",
+                            borderRadius: 0,
+                            "&.Mui-selected, &.Mui-selected:hover": { backgroundColor: "#bfd7f4", color: "#16283f" },
+                            "&.Mui-selected .MuiListItemIcon-root": { color: brandBlue },
+                            "&:hover": { backgroundColor: "#233d5e" },
                         },
-                        "& .MuiDivider-root": { borderColor: "#47534a" },
+                        "& .MuiDivider-root": { borderColor: "#3d5270" },
                     },
                 },
             },
@@ -54,12 +66,12 @@ export const dispatchTheme = {
 };
 
 export const dispatchHeader = {
+    "& .user-profile": { margin: "4px 0", padding: "4px 6px", borderRadius: 0 },
     backgroundColor: brandBlue,
     color: "#ffffff",
     "& .MuiToolbar-root": { minHeight: 58, gap: 1 },
-    "& .user-profile": { margin: "4px 0", padding: "4px 6px" },
     "& .user-profile:hover": { backgroundColor: "#123563" },
-    "& .user-avatar": { width: 34, height: 34 },
+    "& .user-avatar": { width: 34, height: 34, borderRadius: 0 },
     "& .user-name": { fontSize: "0.92rem", maxWidth: { xs: 95, sm: 220 }, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
     "& .user-role": { fontSize: "0.74rem", opacity: 0.9 },
 };
