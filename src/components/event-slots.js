@@ -1,5 +1,6 @@
 import { useCallback, useContext, useEffect, useState } from 'react';
 import { Alert, Box, Button, Stack, TextField, Typography } from '@mui/material';
+import { slotResponse } from '../slot-response';
 import { AppContext } from '../context';
 import { customAxios as axios, getAuthToken } from '../functions';
 
@@ -10,17 +11,17 @@ export default function EventSlots({ eventid }) {
     const [busy, setBusy] = useState(false);
     const [name, setName] = useState('');
     const [reason, setReason] = useState('');
-    const [total, setTotal] = useState(9);
+    const [total, setTotal] = useState(null);
+    const configuredTotal = total ?? (state?.total_slots || 9);
     const headers = () => curUID !== null ? { Authorization: `Bearer ${getAuthToken()}` } : {};
     const accept = useCallback(data => setState(old => !old || data.version >= old.version ? data : old), []);
     const load = useCallback(async () => {
-        const resp = await axios({ url: `${apiPath}/events/${eventid}/slots`, headers: curUID !== null ? { Authorization: `Bearer ${getAuthToken()}` } : {} });
-        if (resp.data.error || typeof resp.data.version !== 'number') throw new Error(resp.data.error || 'Slot service unavailable');
-        return resp.data;
+        const resp = await axios({ url: `${apiPath}/events/${eventid}/slots`, timeout: 15000, headers: curUID !== null ? { Authorization: `Bearer ${getAuthToken()}` } : {} });
+        return slotResponse(resp);
     }, [apiPath, eventid, curUID]);
     useEffect(() => {
         let active = true;
-        setState(null); setError('');
+        setState(null); setTotal(null); setError('');
         const reload = async () => { try { const data = await load(); if (active) { accept(data); setError(''); } } catch { if (active) setError('Unable to refresh slots / 无法刷新席位，请重试'); } };
         reload();
         const timer = setInterval(reload, 30000);
@@ -29,11 +30,11 @@ export default function EventSlots({ eventid }) {
     const mutate = async (action, slot) => {
         setBusy(true); setError('');
         try {
-            const resp = await axios({ url: `${apiPath}/events/${eventid}/slots`, method: 'POST', headers: headers(), data: {
-                action, slot, vtc_name: name, reason, total_slots: Number(total), expected_version: state.version, request_id: crypto.randomUUID(),
+            const resp = await axios({ url: `${apiPath}/events/${eventid}/slots`, method: 'POST', timeout: 15000, headers: headers(), data: {
+                action, slot, vtc_name: name, reason, total_slots: Number(configuredTotal), expected_version: state.version, request_id: crypto.randomUUID(),
             } });
-            if (resp.data.error || typeof resp.data.version !== 'number') throw new Error(resp.data.error || 'Request failed');
-            accept(resp.data);
+            accept(slotResponse(resp));
+            setTotal(null);
         } catch (e) {
             setError(String(e.response?.data?.detail || e.message || 'Request failed') + ' · Refresh before retrying / 请刷新确认结果后再操作');
             try { accept(await load()); } catch { /* keep last observed state */ }
@@ -48,7 +49,7 @@ export default function EventSlots({ eventid }) {
             <Typography variant="body2">{state.open ? 'Open / 开放预订' : 'Closed / 暂未开放'} · v{state.version}</Typography>
             {curUID !== null && <TextField size="small" label="VTC name / 车队名称" value={name} onChange={e => setName(e.target.value)} inputProps={{ maxLength: 100 }} />}
             {state.can_manage && <Stack direction="row" spacing={1} sx={{ my: 1 }}>
-                <TextField size="small" type="number" label="Slots / 席位数" value={total} onChange={e => setTotal(e.target.value)} inputProps={{ min: 1, max: 25 }} />
+                <TextField size="small" disabled={busy} type="number" label="Slots / 席位数" value={configuredTotal} onChange={e => setTotal(e.target.value)} inputProps={{ min: 1, max: 25 }} />
                 <Button disabled={busy || !!error} onClick={() => mutate('configure')}>Open / 配置并开放</Button>
                 <Button disabled={busy || !!error} onClick={() => mutate('close')}>Close / 关闭预订</Button>
             </Stack>}

@@ -95,17 +95,19 @@ export const makeRequestsWithAuth = async urls => {
     return responses.map(response => response.data);
 };
 
-export const makeRequestsAuto = async urls => {
+export const makeRequestsAuto = async (urls, requestOptions = {}) => {
     const responses = await Promise.all(
         urls.map(async ({ url, auth, fetchOnly }) => {
             if (fetchOnly) {
                 return await customAxios({
+                    ...requestOptions,
                     url,
                     fetchOnly: true,
                 });
             }
             if (auth === false || (auth === true && getAuthToken() !== null) || auth === "prefer") {
                 return await customAxios({
+                    ...requestOptions,
                     url,
                     headers:
                         auth === true || (auth === "prefer" && getAuthToken() !== null)

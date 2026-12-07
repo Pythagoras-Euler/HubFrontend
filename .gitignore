@@ -42,3 +42,6 @@ build-electron/output
 
 # Container/local runtime files
 .docker-state/
+
+# Generated from the pinned DebedidWeb source during deployment builds.
+/public/fleet/

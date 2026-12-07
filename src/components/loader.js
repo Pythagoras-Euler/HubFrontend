@@ -33,6 +33,7 @@ const Loader = ({ onLoaderLoaded }) => {
   const [unknownDomain, setUnknownDomain] = useState(false);
 
   const errorBlock = useRef(null);
+  const startupFailed = useRef(false);
   const loadingStart = useRef(null); // a timestamp
   const [showLoadingPage, setShowLoadingPage] = useState(localStorage.getItem("cache-web-config") === null || localStorage.getItem("cache-preload") === null);
   // we'll show loading page after 1 second if cache is on
@@ -41,6 +42,12 @@ const Loader = ({ onLoaderLoaded }) => {
     const intervalId = setInterval(() => {
       if (loadingStart.current !== null && +new Date() - loadingStart.current > 1000) {
         setShowLoadingPage(true);
+      }
+      if (loadingStart.current !== null && +new Date() - loadingStart.current >= 25000) {
+        startupFailed.current = true;
+        setShowLoadingPage(true);
+        setLoaderAnimation(false);
+        setLoadMessage(tr("drivers_hub_is_experiencing_a_temporary_outage"));
         clearInterval(intervalId);
       }
     }, 100);
@@ -59,11 +66,12 @@ const Loader = ({ onLoaderLoaded }) => {
         return;
       }
 
+      startupFailed.current = false;
       loadingStart.current = +new Date();
 
       // load web config, return webConfig or throw error
       async function loadWebConfig(domain) {
-        let resp = await axios({ url: import.meta.env.VITE_USE_MULTIHUB == "true" ? import.meta.env.VITE_MULTIHUB_DISCOVERY + "?domain=" + domain : import.meta.env.VITE_CONFIG_URL, method: "GET" });
+        let resp = await axios({ url: import.meta.env.VITE_USE_MULTIHUB == "true" ? import.meta.env.VITE_MULTIHUB_DISCOVERY + "?domain=" + domain : import.meta.env.VITE_CONFIG_URL, method: "GET", timeout: 15000 });
         if (resp.status !== 200) {
           setLoaderAnimation(false);
           setTitle(tr("drivers_hub"));
@@ -93,8 +101,8 @@ const Loader = ({ onLoaderLoaded }) => {
         try {
           webConfig = await loadWebConfig(domain);
           apiPath = `${webConfig.api_host}/${webConfig.abbr}`;
-        } catch {
-          return;
+        } catch (error) {
+          throw error;
         }
       } else {
         webConfig = cachedWebConfig;
@@ -157,7 +165,7 @@ const Loader = ({ onLoaderLoaded }) => {
         const [apiBase, apiStatus] = await makeRequestsAuto([
           { url: `${apiPath}/`, auth: false },
           { url: `${apiPath}/status`, auth: false },
-        ]);
+        ], { timeout: 15000 });
 
         if (apiBase) {
           setApiVersion(apiBase.version);
@@ -173,12 +181,12 @@ const Loader = ({ onLoaderLoaded }) => {
                 {tr("an_attempt_has_been_made_to_restart_the_database")}
               </>
             );
-            await axios({ url: `${apiPath}/status/database/restart`, method: "POST" });
+            await axios({ url: `${apiPath}/status/database/restart`, method: "POST", timeout: 15000 });
             await sleep(1000);
 
             let ok = false;
             for (let i = 0; i < 5; i++) {
-              let resp = await axios({ url: `${apiPath}/status`, method: "GET" });
+              let resp = await axios({ url: `${apiPath}/status`, method: "GET", timeout: 15000 });
               if (resp.data.database === "unavailable") {
                 setLoadMessage(
                   <>
@@ -187,7 +195,7 @@ const Loader = ({ onLoaderLoaded }) => {
                     {tr("an_attempt_has_been_made_to_restart_the_database")}
                   </>
                 );
-                await axios({ url: `${apiPath}/status/database/restart`, method: "POST" });
+                await axios({ url: `${apiPath}/status/database/restart`, method: "POST", timeout: 15000 });
                 await sleep(i * 1000 + 2000);
               } else {
                 setLoadMessage(
@@ -225,8 +233,8 @@ const Loader = ({ onLoaderLoaded }) => {
         try {
           await loadApi(apiPath);
           localStorage.removeItem("load-api-flag"); // things are back to normal
-        } catch {
-          return;
+        } catch (error) {
+          throw error;
         }
       } else {
         // another regular load, would errors occur?
@@ -248,7 +256,7 @@ const Loader = ({ onLoaderLoaded }) => {
           { url: `${apiPath}/client/config/user`, auth: false },
         ];
 
-        const [userConfig] = await makeRequestsAuto(urlsBatch1);
+        const [userConfig] = await makeRequestsAuto(urlsBatch1, { timeout: 15000 });
 
         if (userConfig) {
           setUserConfig(userConfig);
@@ -263,7 +271,7 @@ const Loader = ({ onLoaderLoaded }) => {
           { url: `${apiPath}/member/ranks`, auth: false },
         ];
 
-        const [config, memberRoles, memberPerms, memberRanks] = await makeRequestsAuto(urlsBatch2);
+        const [config, memberRoles, memberPerms, memberRanks] = await makeRequestsAuto(urlsBatch2, { timeout: 15000 });
 
         if (config) {
           if (config.config === undefined) {
@@ -329,8 +337,8 @@ const Loader = ({ onLoaderLoaded }) => {
         try {
           ({ userConfig, apiConfig, allRoles, allPerms, allRanks } = await preloadData());
           localStorage.removeItem("load-data-flag"); // things are back to normal
-        } catch {
-          return;
+        } catch (error) {
+          throw error;
         }
       }
 
@@ -359,8 +367,11 @@ const Loader = ({ onLoaderLoaded }) => {
       loadingStart.current = null; // clear it so loading page will not be shown if 1 sec is not reached
 
       setThemeSettings(prevSettings => ({ ...prevSettings })); // refresh theme settings
-      onLoaderLoaded(); // finish loading
+      if (!startupFailed.current) onLoaderLoaded(); // finish only a valid startup
     } catch (error) {
+      startupFailed.current = true;
+      loadingStart.current = null;
+      setShowLoadingPage(true);
       setLoaderAnimation(false);
       console.error(tr("an_error_occurred_when_initializing"));
       console.error(error);
@@ -441,6 +452,7 @@ const Loader = ({ onLoaderLoaded }) => {
             )}
           </>
         )}
+        {!animateLoader && !unknownDomain && <Button onClick={() => window.location.reload()}>{tr("refresh")}</Button>}
         {window.isElectron && unknownDomain && (
           <>
             <Typography variant="body1" sx={{ mb: "10px" }}>
