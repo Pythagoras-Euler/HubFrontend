@@ -1430,5 +1430,7 @@
   "map_feed_error": "实时玩家数据暂不可用，正在自动重试；已有标记可能过期。",
   "map_feed_players": "当前视野玩家：{{count}}",
   "map_server_players": "服务器在线：{{count}}",
-  "map_server_players_stale": "服务器在线（上次）：{{count}}"
+  "map_server_players_stale": "服务器在线（上次）：{{count}}",
+  "kook_channel_id": "KOOK 频道 ID",
+  "kook_bot_token": "KOOK 机器人令牌"
 }

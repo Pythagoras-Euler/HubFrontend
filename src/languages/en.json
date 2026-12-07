@@ -1430,5 +1430,7 @@
   "map_feed_error": "Live player data unavailable. Retrying automatically; existing markers may be out of date.",
   "map_feed_players": "Players in view: {{count}}",
   "map_server_players": "Server online: {{count}}",
-  "map_server_players_stale": "Server online (last known): {{count}}"
+  "map_server_players_stale": "Server online (last known): {{count}}",
+  "kook_channel_id": "KOOK Channel ID",
+  "kook_bot_token": "KOOK Bot Token"
 }

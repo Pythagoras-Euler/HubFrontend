@@ -35,7 +35,7 @@ const CONFIG_SECTIONS = {
     "profile": ["sync_discord_email", "must_join_guild", "use_server_nickname", "allow_custom_profile", "use_custom_activity", "avatar_domain_whitelist", "required_connections", "register_methods"],
     "tracker": ["trackers", "active_delivery_timeout_days"],
     "dlog": ["delivery_rules", "hook_delivery_log", "delivery_webhook_image_urls"],
-    "discord-steam": ["discord_guild_id", "discord_client_id", "discord_client_secret", "discord_bot_token", "steam_api_key"],
+    "discord-steam": ["discord_guild_id", "discord_client_id", "discord_client_secret", "discord_bot_token", "kook_bot_token", "steam_api_key"],
     "role": ["roles", "perms"],
     "smtp": ["smtp_host", "smtp_port", "smtp_email", "smtp_password", "email_template"],
     "rank": ["rank_types"],
@@ -368,6 +368,21 @@ const MemoGeneralForm = memo(({ theme, formConfig }) => {
                             onChange={e => {
                                 const newHooks = [...formConfig.state.hook_audit_log];
                                 newHooks[index] = { ...hook, webhook_url: e.target.value };
+                                formConfig.setState({ ...formConfig.state, hook_audit_log: newHooks });
+                            }}
+                        />
+                    </Grid>
+                    <Grid size={{ xs: 12, md: 4 }}>
+                        <TextField
+                            style={{ marginBottom: "16px" }}
+                            key={`hook_audit_log_kook_${index}`}
+                            label={tr("kook_channel_id")}
+                            variant="outlined"
+                            fullWidth
+                            value={hook.kook_channel_id || ""}
+                            onChange={e => {
+                                const newHooks = [...formConfig.state.hook_audit_log];
+                                newHooks[index] = { ...hook, kook_channel_id: e.target.value };
                                 formConfig.setState({ ...formConfig.state, hook_audit_log: newHooks });
                             }}
                         />
@@ -944,6 +959,19 @@ const MemoDlogForm = memo(({ theme, formConfig }) => {
                     }}
                 />
             </Grid>
+            <Grid size={{ xs: 12, md: 4 }}>
+                <TextField
+                    style={{ marginBottom: "16px" }}
+                    key="hook_delivery_log_kook"
+                    label={tr("kook_channel_id")}
+                    variant="outlined"
+                    fullWidth
+                    value={formConfig.state.hook_delivery_log.kook_channel_id || ""}
+                    onChange={e => {
+                        formConfig.setState({ ...formConfig.state, hook_delivery_log: { ...formConfig.state.hook_delivery_log, kook_channel_id: e.target.value } });
+                    }}
+                />
+            </Grid>
             <Grid
                 sx={{ marginBottom: "16px" }}
                 size={{
@@ -1049,6 +1077,19 @@ const MemoDiscordSteamForm = memo(({ theme, formConfig, protectedConfig }) => {
                     value={formConfig.state.discord_bot_token}
                     onChange={e => {
                         formConfig.setState({ ...formConfig.state, discord_bot_token: e.target.value });
+                    }}
+                />
+                <PasswordField
+                    style={{ marginBottom: "16px" }}
+                    key="kook_bot_token"
+                    label={tr("kook_bot_token")}
+                    variant="outlined"
+                    fullWidth
+                    placeholder={secretPlaceholder("kook_bot_token")}
+                    slotProps={{ inputLabel: { shrink: true } }}
+                    value={formConfig.state.kook_bot_token}
+                    onChange={e => {
+                        formConfig.setState({ ...formConfig.state, kook_bot_token: e.target.value });
                     }}
                 />
             </Grid>
@@ -2387,6 +2428,18 @@ const DiscordMessageForm = memo(({ theme, item, onUpdate, roleChange = false, is
                     }}
                 />
             </Grid>
+            <Grid size={{ xs: 12, md: 4 }}>
+                <TextField
+                    size="small"
+                    label={tr("kook_channel_id")}
+                    variant="outlined"
+                    fullWidth
+                    value={item.kook_channel_id || ""}
+                    onChange={e => {
+                        onUpdate({ ...item, kook_channel_id: e.target.value });
+                    }}
+                />
+            </Grid>
             {roleChange && (
                 <Grid
                     size={{
@@ -3668,6 +3721,18 @@ const ApplicationTypeForm = ({ theme, application_type, onUpdate }) => {
                     }}
                 />
             </Grid>
+            <Grid size={{ xs: 12, md: 4 }}>
+                <TextField
+                    style={{ marginBottom: "16px" }}
+                    label={tr("kook_channel_id")}
+                    variant="outlined"
+                    fullWidth
+                    value={application_type.kook_channel_id || ""}
+                    onChange={e => {
+                        onUpdate({ ...application_type, kook_channel_id: e.target.value });
+                    }}
+                />
+            </Grid>
             <Grid size={12}>
                 <Grid size={12}>
                     <Grid container>
@@ -4110,6 +4175,18 @@ const DivisionForm = ({ theme, division, onUpdate }) => {
                     value={division.webhook_url}
                     onChange={e => {
                         onUpdate({ ...division, webhook_url: e.target.value });
+                    }}
+                />
+            </Grid>
+            <Grid size={{ xs: 12, md: 4 }}>
+                <TextField
+                    style={{ marginBottom: "16px" }}
+                    label={tr("kook_channel_id")}
+                    variant="outlined"
+                    fullWidth
+                    value={division.kook_channel_id || ""}
+                    onChange={e => {
+                        onUpdate({ ...division, kook_channel_id: e.target.value });
                     }}
                 />
             </Grid>
@@ -4632,7 +4709,7 @@ const Configuration = () => {
             setSnackbarSeverity("error");
             return;
         }
-        const secret_keys = ["discord_client_secret", "discord_bot_token", "steam_api_key", "smtp_port", "smtp_password"];
+        const secret_keys = ["discord_client_secret", "discord_bot_token", "kook_bot_token", "steam_api_key", "smtp_port", "smtp_password"];
         for (let i = 0; i < secret_keys.length; i++) {
             if (config[secret_keys[i]] === "") delete config[secret_keys[i]];
         }
